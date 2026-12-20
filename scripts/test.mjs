@@ -35,6 +35,8 @@ await test('Catalog feed spec builds exact Steam, GOG, and App Store JSONPath ru
 
   const app = buildStoreFeedSpec('appstore', '425073498', 'us');
   assert.equal(app.url, 'https://itunes.apple.com/lookup?id=425073498&country=us');
+  assert.equal(app.responseResolves.length, 1);
+  assert.equal(app.responseResolves[0].keyName, 'lookupPayload');
 
   assert.equal(validateProductRef('unknown', '123').ok, false);
   assert.equal(validateProductRef('steam', 'abc').ok, false);

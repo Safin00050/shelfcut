@@ -48,7 +48,7 @@ Shelfcut replaces trust-me price logs with cryptographic HTTPS proofs built on *
 | :--- | :--- | :--- | :--- |
 | **Steam Store** | `store.steampowered.com/api/appdetails` | US, UK, EU (DE), JP | `$.{id}.data.price_overview.initial`, `final`, `discount_percent`, `currency` |
 | **GOG Store** | `api.gog.com/products/{id}/prices` | US, UK, EU (DE) | `$._embedded.prices[0].basePrice`, `finalPrice`, `currency.code` |
-| **Apple App Store** | `itunes.apple.com/lookup` | US, UK, EU (DE), JP | `$.results[0].price`, `currency`, `trackName` |
+| **Apple App Store** | `itunes.apple.com/lookup` | US, UK, EU (DE), JP | `$.results[0]` (`price`, `currency`, `trackName`) |
 
 Every storefront supports live search from the top bar, multi-region currency comparison (`US / UK / EU / JP`), and interactive SVG price history charts.
 
