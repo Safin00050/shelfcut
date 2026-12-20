@@ -999,9 +999,9 @@ html, body {
 }
 
 .auth-tab.is-active {
-  background: #FFFFFF;
-  color: var(--ink);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  background: var(--masthead);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(19, 27, 46, 0.22);
 }
 
 .wallet-install-box {

@@ -65,6 +65,7 @@ const state = {
   selectedSocialProvider: null,
   activeAuthTab: 'wallets',
   ledgerFilter: 'product',
+  refreshSeq: 0,
   busy: false,
   eip6963Providers: []
 };
@@ -452,6 +453,7 @@ async function connectWallet(walletKey) {
     });
     if (!loginRes.ok) throw new Error(loginRes.data?.error || 'Wallet verification failed.');
 
+    state.refreshSeq += 1;
     state.session = {
       loggedIn: true,
       name: loginRes.data.name,
@@ -512,6 +514,7 @@ async function submitSocialQuickLogin(e) {
     return;
   }
   $('socialQuickForm').classList.add('hidden');
+  state.refreshSeq += 1;
   state.session = {
     loggedIn: true,
     name: res.data.name,
@@ -542,6 +545,7 @@ async function submitDemoLogin(e) {
   }
   $('demoNameInput').value = '';
   $('demoAddressInput').value = '';
+  state.refreshSeq += 1;
   state.session = {
     loggedIn: true,
     name: res.data.name,
@@ -556,7 +560,9 @@ async function submitDemoLogin(e) {
 }
 
 async function performSignOut() {
+  state.refreshSeq += 1;
   await apiJson('/api/logout', { method: 'POST', body: '{}' });
+  state.refreshSeq += 1;
   state.session = { loggedIn: false };
   renderStatusAndSession();
   closeModal('authModal');
@@ -1392,12 +1398,14 @@ function openModal(id) { $(id).classList.remove('hidden'); }
 function closeModal(id) { $(id).classList.add('hidden'); }
 
 async function refreshAll(preferSnapshotId = null) {
+  const seq = ++state.refreshSeq;
   const [stRes, meRes, catRes, snapRes] = await Promise.all([
     apiJson('/api/status'),
     apiJson('/api/me'),
     apiJson('/api/catalog/featured'),
     apiJson('/api/snapshots?limit=250')
   ]);
+  if (seq !== state.refreshSeq) return;
 
   if (stRes.ok) state.status = stRes.data;
   if (meRes.ok) state.session = meRes.data;
