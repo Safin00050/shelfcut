@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shelfcut | Check if a sale is real</title>
-  <meta name="description" content="Verify live digital store prices from Steam, GOG, and the Apple App Store using Primus Labs zkTLS, track tamper-proof price history, and catch inflated discounts." />
+  <meta name="description" content="Verify live digital store prices from Steam, GOG, and the Apple App Store with Primus Labs zkTLS, track tamper-proof price history, and catch fake discounts." />
   <link rel="icon" type="image/png" href="/shelfcut-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,71 +12,89 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <canvas id="ambientCanvas" aria-hidden="true"></canvas>
+  <canvas id="smokeCanvas" aria-hidden="true"></canvas>
+  <canvas id="sparkCanvas" aria-hidden="true"></canvas>
 
-  <div class="page-shell">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="brand-group">
-        <a href="/" class="brand-link" aria-label="Shelfcut home">
-          <img src="/shelfcut-logo.png" alt="Shelfcut logo" class="brand-logo" width="38" height="38" />
-          <div class="brand-text">
-            <span class="brand-name">Shelfcut</span>
-            <span class="brand-tag">Price Proof Ledger</span>
+  <!-- Structured Maritime-Navy Masthead (Human Editorial Commerce Aesthetic) -->
+  <div class="masthead-wrap">
+    <div class="container">
+      <header class="topbar">
+        <div class="brand-group">
+          <a href="/" class="brand-link" aria-label="Shelfcut home">
+            <img src="/shelfcut-logo.png" alt="Shelfcut logo" class="brand-logo" width="40" height="40" />
+            <div class="brand-text">
+              <span class="brand-name">Shelfcut</span>
+              <span class="brand-tag">Price Proof Ledger</span>
+            </div>
+          </a>
+          <div id="primusLivePill" class="status-pill status-pill--loading" title="Primus Labs zkTLS verification status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="primusLiveText">Checking status...</span>
           </div>
-        </a>
-        <div id="primusLivePill" class="status-pill status-pill--loading" title="Primus Labs zkTLS backend status">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="primusLiveText">Connecting Primus...</span>
         </div>
-      </div>
 
-      <div class="topbar-actions">
-        <div id="quotaPill" class="quota-pill" title="Daily Primus live verification budget">
-          <span class="quota-label">Live Quota</span>
-          <strong id="quotaText">--</strong>
+        <div class="topbar-actions">
+          <div id="quotaPill" class="quota-pill" title="Daily Primus live verification quota">
+            <span class="quota-label">Quota</span>
+            <strong id="quotaText">--</strong>
+          </div>
+          <button id="openVerifierBtn" type="button" class="btn btn--nav-ghost">Verify JSON</button>
+          <button id="authTriggerBtn" type="button" class="btn btn--nav-accent">Connect Account</button>
         </div>
-        <button id="openVerifierBtn" type="button" class="btn btn--ghost">Verify JSON</button>
-        <button id="authTriggerBtn" type="button" class="btn btn--ink">Connect Wallet</button>
-      </div>
-    </header>
+      </header>
 
-    <main class="main-content">
-      <!-- Compact Editorial Hero -->
       <section class="hero-band" aria-labelledby="heroHeading">
         <div class="hero-copy">
-          <p class="eyebrow">Primus zkTLS Price Verification</p>
-          <h1 id="heroHeading">Check if a sale is actually real.</h1>
+          <p class="eyebrow">Digital Store Price Auditor · Primus zkTLS</p>
+          <h1 id="heroHeading">Know if a store discount is real or inflated.</h1>
           <p class="hero-sub">
-            Shelfcut pulls live prices from Steam, GOG, and the Apple App Store through Primus zkTLS, seals each snapshot into tamper-proof history, and flags inflated original prices.
+            Shelfcut pulls live prices from Steam, GOG, and the Apple App Store, records tamper-proof history with Primus zkTLS, and flags sales where the claimed "original" price was bumped up.
           </p>
+
+          <div class="guide-steps" aria-label="How Shelfcut works">
+            <div class="guide-pill">
+              <span class="guide-num">1</span>
+              <span>Pick or search any game or app</span>
+            </div>
+            <div class="guide-pill">
+              <span class="guide-num">2</span>
+              <span>Click <strong>Check Live Price</strong></span>
+            </div>
+            <div class="guide-pill">
+              <span class="guide-num">3</span>
+              <span>Inspect the verdict, chart &amp; proof</span>
+            </div>
+          </div>
         </div>
 
         <div class="hero-metrics" aria-label="Ledger statistics">
           <div class="metric-tile">
             <span class="metric-k">Primus Proofs</span>
             <strong id="statAttested" class="metric-v">0</strong>
+            <span class="metric-foot">ECDSA signed</span>
           </div>
           <div class="metric-tile">
-            <span class="metric-k">Tracked Items</span>
-            <strong id="statProducts" class="metric-v">0</strong>
+            <span class="metric-k">Saved Checks</span>
+            <strong id="statTotal" class="metric-v">0</strong>
+            <span class="metric-foot">Sealed history</span>
           </div>
           <div class="metric-tile">
             <span class="metric-k">Storage</span>
-            <strong id="statStorage" class="metric-v metric-v--sm">Local</strong>
+            <strong id="statStorage" class="metric-v metric-v--sm">Local Disk</strong>
+            <span class="metric-foot">Durable store</span>
           </div>
         </div>
       </section>
+    </div>
+  </div>
 
-      <!-- Store Search & Region Controls -->
-      <section class="search-panel card" aria-label="Store catalog and search">
-        <div class="search-toolbar">
-          <div class="store-tabs" role="tablist" aria-label="Digital storefronts">
-            <button type="button" role="tab" aria-selected="true" class="store-tab is-active" data-store="steam">Steam Store</button>
-            <button type="button" role="tab" aria-selected="false" class="store-tab" data-store="gog">GOG Store</button>
-            <button type="button" role="tab" aria-selected="false" class="store-tab" data-store="appstore">Apple App Store</button>
-          </div>
-
+  <!-- Main Sunlit Studio Body -->
+  <div class="page-body">
+    <main class="container main-content">
+      <!-- Step 1: Store Search & Product Shelf -->
+      <section class="search-panel card" aria-label="Step 1: Choose Store and Product">
+        <div class="step-label-row">
+          <span class="step-tag">Step 1 · Choose Store &amp; Product</span>
           <div class="region-switch" role="group" aria-label="Store region">
             <button type="button" class="region-btn is-active" data-region="us">US ($)</button>
             <button type="button" class="region-btn" data-region="gb">UK (£)</button>
@@ -85,41 +103,55 @@
           </div>
         </div>
 
-        <form id="catalogSearchForm" class="search-form" autocomplete="off">
-          <div class="search-input-wrap">
-            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input
-              id="catalogSearchInput"
-              type="search"
-              placeholder="Search any Steam game or paid App Store app (e.g. Hades, Hollow Knight, Things 3)..."
-              aria-label="Search store catalog"
-            />
+        <div class="search-toolbar">
+          <div class="store-tabs" role="tablist" aria-label="Digital storefronts">
+            <button type="button" role="tab" aria-selected="true" class="store-tab is-active" data-store="steam">Steam Store</button>
+            <button type="button" role="tab" aria-selected="false" class="store-tab" data-store="gog">GOG Store</button>
+            <button type="button" role="tab" aria-selected="false" class="store-tab" data-store="appstore">Apple App Store</button>
           </div>
-          <button type="submit" id="catalogSearchBtn" class="btn btn--secondary">Search Store</button>
-        </form>
+
+          <form id="catalogSearchForm" class="search-form" autocomplete="off">
+            <div class="search-input-wrap">
+              <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                id="catalogSearchInput"
+                type="search"
+                placeholder="Search Steam, GOG, or App Store (e.g. Hades, Witcher, Things 3)..."
+                aria-label="Search store catalog"
+              />
+            </div>
+            <button type="submit" id="catalogSearchBtn" class="btn btn--secondary">Search</button>
+          </form>
+        </div>
 
         <div id="searchResultsBox" class="search-results hidden" aria-live="polite"></div>
 
-        <!-- Featured & Tracked Product Shelf -->
         <div class="shelf-header">
-          <span class="shelf-title">Featured &amp; Verified Products</span>
-          <span class="shelf-hint">Pick any item to inspect its history or run a fresh Primus zkTLS check</span>
+          <span class="shelf-title">Popular &amp; Tracked Products</span>
+          <span class="shelf-hint">Click any product to load it into the price auditor below</span>
         </div>
         <div id="productShelf" class="product-shelf" role="list"></div>
       </section>
 
-      <!-- Active Workspace: Left (Product Audit + Chart) | Right (Proof Inspector + Ledger) -->
+      <!-- Step 2 & 3: Main Audit Workspace -->
       <section class="workspace-grid" aria-label="Price verification workspace">
         <!-- Left Column -->
         <div class="workspace-primary">
-          <!-- Selected Product Hero Card -->
           <article class="card product-stage">
+            <div class="step-label-row">
+              <span class="step-tag">Step 2 · Verify Live Store Price</span>
+              <div class="mode-toggle" role="group" aria-label="Verification mode">
+                <button type="button" class="mode-btn is-active" data-mode="primus">Primus zkTLS</button>
+                <button type="button" class="mode-btn" data-mode="live-preview">Live Preview</button>
+              </div>
+            </div>
+
             <div class="product-stage-head">
               <div class="product-identity">
-                <img id="activeCover" src="" alt="" class="product-cover" width="160" height="75" />
+                <img id="activeCover" src="" alt="" class="product-cover" width="152" height="72" />
                 <div>
                   <div class="product-badges">
                     <span id="activeStoreBadge" class="chip chip--ink">Steam Store</span>
@@ -131,13 +163,12 @@
                 </div>
               </div>
 
-              <div class="check-controls">
-                <div class="mode-toggle" role="group" aria-label="Verification mode">
-                  <button type="button" class="mode-btn is-active" data-mode="primus">Primus zkTLS Live</button>
-                  <button type="button" class="mode-btn" data-mode="live-preview">Live Preview</button>
-                </div>
+              <div class="stage-cta-group">
                 <button id="runCheckBtn" type="button" class="btn btn--primary btn--lg">
-                  <span id="runCheckLabel">Verify Price with Primus</span>
+                  <span id="runCheckLabel">Check Live Price</span>
+                </button>
+                <button id="compareRegionsBtn" type="button" class="btn btn--secondary btn--sm">
+                  Compare US · UK · EU
                 </button>
               </div>
             </div>
@@ -176,11 +207,20 @@
 
             <div id="checkBanner" class="feedback-banner hidden" role="status" aria-live="polite"></div>
 
-            <!-- Live Price & Discount Verdict Banner -->
+            <!-- Regional Price Compare Tray -->
+            <div id="regionalBox" class="regional-box hidden" aria-live="polite">
+              <div class="regional-head">
+                <strong>Live Regional Price Comparison</strong>
+                <button id="closeRegionalBtn" type="button" class="btn btn--ghost btn--xs">Hide</button>
+              </div>
+              <div id="regionalGrid" class="regional-grid"></div>
+            </div>
+
+            <!-- Verdict Banner -->
             <div id="verdictPanel" class="verdict-panel verdict-panel--neutral">
               <div class="verdict-price-col">
                 <div class="verdict-top-row">
-                  <span id="verdictChip" class="verdict-chip">No checks yet</span>
+                  <span id="verdictChip" class="verdict-chip">Ready to check</span>
                   <span id="verdictSourceChip" class="source-chip hidden">PRIMUS zkTLS LIVE</span>
                 </div>
                 <div class="price-display">
@@ -189,7 +229,7 @@
                   <span id="verdictDiscountBadge" class="discount-pill hidden"></span>
                 </div>
                 <p id="verdictSummary" class="verdict-summary">
-                  Click "Verify Price with Primus" to fetch this store's live HTTPS price over proxytls and record the first signed baseline.
+                  Click "Check Live Price" above to pull this product's live price directly from the store API and start its tamper-proof history chart.
                 </p>
               </div>
 
@@ -218,7 +258,7 @@
               <div class="chart-header">
                 <div>
                   <h3>Tamper-Proof Price History</h3>
-                  <p class="chart-sub">Click any point on the timeline to inspect and re-verify its Primus ECDSA receipt.</p>
+                  <p class="chart-sub">Click any dot on the chart to inspect and re-verify its cryptographic receipt on the right.</p>
                 </div>
                 <div class="chart-legend">
                   <span class="legend-item"><i class="dot dot--orange"></i>Verified Price</span>
@@ -226,51 +266,55 @@
                 </div>
               </div>
               <div id="priceChartWrap" class="chart-wrap">
-                <div class="chart-empty">No price snapshots recorded for this region yet. Run a check above to start the ledger.</div>
+                <div class="chart-empty">No price snapshots recorded for this region yet. Click "Check Live Price" above to plot the first point.</div>
               </div>
             </div>
 
-            <!-- Interactive Fake-Discount Simulator / Comparator -->
-            <details class="audit-drawer">
-              <summary class="audit-summary">
-                <span>Discount Reality Check: Compare any advertised promo against verified history</span>
-                <span class="summary-tag">Local calculator</span>
-              </summary>
-              <div class="audit-body">
-                <p class="audit-note">
-                  Test what happens if a store raises its claimed "original price" right before a sale. This compares locally against your Primus-verified baseline without creating fake proofs.
-                </p>
-                <div class="audit-inputs">
-                  <label>
-                    <span>Claimed Original Price</span>
-                    <input id="simInitial" type="number" step="0.01" min="0.01" placeholder="79.99" />
-                  </label>
-                  <label>
-                    <span>Advertised Sale Price</span>
-                    <input id="simFinal" type="number" step="0.01" min="0.01" placeholder="39.99" />
-                  </label>
-                  <button id="runSimBtn" type="button" class="btn btn--secondary">Audit Claim</button>
+            <!-- Always-Visible Fake Discount Reality Checker -->
+            <div class="audit-box">
+              <div class="audit-head">
+                <div>
+                  <h3>Fake Discount Reality Checker</h3>
+                  <p class="audit-note">Test any advertised promo against this item's verified price baseline.</p>
                 </div>
-                <div id="simResult" class="sim-result hidden"></div>
+                <div class="audit-presets">
+                  <button id="presetFakeBtn" type="button" class="btn btn--danger-soft btn--xs">Try Fake Sale</button>
+                  <button id="presetRealBtn" type="button" class="btn btn--emerald-soft btn--xs">Try Real Drop</button>
+                </div>
               </div>
-            </details>
+              <div class="audit-inputs">
+                <label>
+                  <span>Claimed Original Price</span>
+                  <input id="simInitial" type="number" step="0.01" min="0.01" placeholder="79.99" />
+                </label>
+                <label>
+                  <span>Advertised Sale Price</span>
+                  <input id="simFinal" type="number" step="0.01" min="0.01" placeholder="59.99" />
+                </label>
+                <button id="runSimBtn" type="button" class="btn btn--ink">Check Verdict</button>
+              </div>
+              <div id="simResult" class="sim-result hidden"></div>
+            </div>
           </article>
         </div>
 
         <!-- Right Column -->
         <aside class="workspace-secondary">
-          <!-- Selected Snapshot Cryptographic Proof Inspector -->
           <article class="card inspector-card">
+            <div class="step-label-row">
+              <span class="step-tag">Step 3 · Inspect Proof &amp; Receipt</span>
+            </div>
+
             <div class="card-head">
               <div>
                 <h3>Proof &amp; Receipt Inspector</h3>
-                <p class="card-sub">Independent cryptographic check against Primus PADO_ADDRESS</p>
+                <p class="card-sub">Checks ECDSA PADO_ADDRESS &amp; SHA-256 seal</p>
               </div>
               <button id="reverifyBtn" type="button" class="btn btn--outline-orange btn--sm" disabled>Verify Proof</button>
             </div>
 
             <div id="inspectorEmpty" class="empty-box">
-              Select a verified snapshot from the chart or ledger below to inspect its Primus ECDSA signature and SHA-256 seal.
+              Run a live price check or click any saved entry below to inspect its SHA-256 receipt and Primus ECDSA signature.
             </div>
 
             <div id="inspectorContent" class="inspector-content hidden">
@@ -285,7 +329,7 @@
                   <dd id="insObserved">--</dd>
                 </div>
                 <div>
-                  <dt>Verified By</dt>
+                  <dt>Checked By</dt>
                   <dd id="insAuthor">--</dd>
                 </div>
                 <div>
@@ -301,7 +345,7 @@
               <div class="checks-list" id="checksList" aria-label="Cryptographic verification checks"></div>
 
               <div class="inspector-footer-actions">
-                <button id="toggleRawJsonBtn" type="button" class="btn btn--ghost btn--sm">Show Attestation JSON</button>
+                <button id="toggleRawJsonBtn" type="button" class="btn btn--ghost btn--sm">Show Proof JSON</button>
                 <button id="copyJsonBtn" type="button" class="btn btn--ghost btn--sm">Copy JSON</button>
               </div>
 
@@ -309,12 +353,11 @@
             </div>
           </article>
 
-          <!-- Recorded History Ledger -->
           <article class="card ledger-card">
             <div class="card-head">
               <div>
                 <h3>Verified Price Ledger</h3>
-                <p class="card-sub">Every recorded price check across tracked storefronts</p>
+                <p class="card-sub">Saved history across tracked storefronts</p>
               </div>
               <div class="ledger-filter">
                 <button type="button" class="filter-pill is-active" data-filter="product">This Item</button>
@@ -326,64 +369,64 @@
           </article>
         </aside>
       </section>
+
+      <!-- Exact Required Footer -->
+      <footer class="site-footer">
+        <div class="footer-left">
+          <img src="/shelfcut-logo.png" alt="Shelfcut" class="footer-app-logo" width="24" height="24" />
+          <span>Shelfcut</span>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <a href="https://github.com/Safin00050/shelfcut" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+
+        <a class="primus-credit" href="https://primuslabs.xyz" target="_blank" rel="noopener noreferrer" aria-label="Powered by Primus Labs">
+          <img src="/primus-badge.png" alt="Primus Labs" class="primus-badge" width="24" height="24" />
+          <span>Powered by Primus Labs</span>
+        </a>
+      </footer>
     </main>
-
-    <!-- Exact Required Footer -->
-    <footer class="site-footer">
-      <div class="footer-left">
-        <img src="/shelfcut-logo.png" alt="Shelfcut" class="footer-app-logo" width="22" height="22" />
-        <span>Shelfcut</span>
-        <span class="footer-sep" aria-hidden="true">·</span>
-        <a href="https://github.com/Safin00050/shelfcut" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </div>
-
-      <a class="primus-credit" href="https://primuslabs.xyz" target="_blank" rel="noopener noreferrer" aria-label="Powered by Primus Labs">
-        <img src="/primus-badge.png" alt="Primus Labs" class="primus-badge" width="22" height="22" />
-        <span>Powered by Primus Labs</span>
-      </a>
-    </footer>
   </div>
 
-  <!-- Sign-In / Wallet Modal -->
+  <!-- Connect Account Modal (Real Web3 Wallets + Real OAuth 2.0 for Google, X, Discord) -->
   <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-card">
       <div class="modal-head">
         <div>
           <h3 id="authModalTitle">Connect to Shelfcut</h3>
-          <p class="modal-sub">Bind Primus zkTLS price proofs to your EVM wallet for higher daily quota, or sign in with a handle.</p>
+          <p class="modal-sub">Connect a Web3 wallet or sign in with Google, X, or Discord to tag verified price proofs under your account.</p>
         </div>
         <button id="closeAuthModal" type="button" class="icon-close" aria-label="Close modal">&times;</button>
       </div>
 
       <div id="signedInBox" class="signed-in-box hidden">
         <div>
-          <span class="signed-in-label">Signed in as</span>
+          <span class="signed-in-label">Connected account</span>
           <strong id="signedInName"></strong>
           <span id="signedInAddr" class="mono-sm"></span>
         </div>
-        <button id="logoutBtn" type="button" class="btn btn--secondary btn--sm">Sign Out</button>
+        <button id="logoutBtn" type="button" class="btn btn--secondary btn--sm">Disconnect</button>
       </div>
 
       <div class="auth-section">
-        <span class="auth-section-title">Web3 Wallets (EIP-6963 personal_sign)</span>
+        <span class="auth-section-title">Web3 Wallets</span>
         <div class="wallet-grid">
           <button type="button" class="wallet-row" data-wallet="bitget">
             <span class="wallet-left">
-              <img src="/wallets/bitget.png" alt="Bitget Wallet" width="26" height="26" />
+              <img src="/wallets/bitget.png" alt="Bitget Wallet" width="24" height="24" />
               <span>Bitget Wallet</span>
             </span>
             <span class="wallet-action">Connect</span>
           </button>
           <button type="button" class="wallet-row" data-wallet="metamask">
             <span class="wallet-left">
-              <img src="/wallets/metamask.png" alt="MetaMask" width="26" height="26" />
+              <img src="/wallets/metamask.png" alt="MetaMask" width="24" height="24" />
               <span>MetaMask</span>
             </span>
             <span class="wallet-action">Connect</span>
           </button>
           <button type="button" class="wallet-row" data-wallet="rabby">
             <span class="wallet-left">
-              <img src="/wallets/rabby.png" alt="Rabby Wallet" width="26" height="26" />
+              <img src="/wallets/rabby.png" alt="Rabby Wallet" width="24" height="24" />
               <span>Rabby Wallet</span>
             </span>
             <span class="wallet-action">Connect</span>
@@ -392,19 +435,46 @@
       </div>
 
       <div class="auth-section">
-        <span class="auth-section-title">Social or Display Handle</span>
-        <div class="social-tabs">
-          <button type="button" class="social-pill is-active" data-social="x">X</button>
-          <button type="button" class="social-pill" data-social="discord">Discord</button>
-          <button type="button" class="social-pill" data-social="gmail">Gmail</button>
-          <button type="button" class="social-pill" data-social="name">Guest Name</button>
+        <span class="auth-section-title">Social Accounts</span>
+        <div class="oauth-grid">
+          <button type="button" id="oauthBtnGoogle" class="oauth-row" data-oauth="gmail">
+            <span class="wallet-left">
+              <span class="oauth-icon oauth-icon--google" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 48 48">
+                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+              </span>
+              <span>Continue with Google</span>
+            </span>
+            <span id="oauthStateGmail" class="oauth-badge">Connect</span>
+          </button>
+
+          <button type="button" id="oauthBtnX" class="oauth-row" data-oauth="x">
+            <span class="wallet-left">
+              <span class="oauth-icon oauth-icon--x" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              </span>
+              <span>Continue with X</span>
+            </span>
+            <span id="oauthStateX" class="oauth-badge">Connect</span>
+          </button>
+
+          <button type="button" id="oauthBtnDiscord" class="oauth-row" data-oauth="discord">
+            <span class="wallet-left">
+              <span class="oauth-icon oauth-icon--discord" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 127.14 96.36" fill="currentColor"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg>
+              </span>
+              <span>Continue with Discord</span>
+            </span>
+            <span id="oauthStateDiscord" class="oauth-badge">Connect</span>
+          </button>
         </div>
-        <form id="handleLoginForm" class="handle-form">
-          <input id="handleInput" type="text" placeholder="Enter your handle (e.g. 0xsafin)" maxlength="48" required />
-          <button type="submit" class="btn btn--primary">Continue</button>
-        </form>
       </div>
 
+      <div id="oauthSetupNotice" class="oauth-notice hidden" role="status"></div>
       <p id="authError" class="modal-error hidden" role="alert"></p>
     </div>
   </div>

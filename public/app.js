@@ -16,6 +16,30 @@ const WALLET_CONFIG = {
   }
 };
 
+const OAUTH_META = {
+  gmail: {
+    label: 'Google',
+    portalUrl: 'https://console.cloud.google.com/apis/credentials',
+    portalName: 'Google Cloud Console',
+    envVars: 'GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET',
+    route: '/api/auth/oauth/google'
+  },
+  x: {
+    label: 'X (Twitter)',
+    portalUrl: 'https://developer.x.com/en/portal/dashboard',
+    portalName: 'X Developer Portal',
+    envVars: 'X_CLIENT_ID & X_CLIENT_SECRET',
+    route: '/api/auth/oauth/x'
+  },
+  discord: {
+    label: 'Discord',
+    portalUrl: 'https://discord.com/developers/applications',
+    portalName: 'Discord Developer Portal',
+    envVars: 'DISCORD_CLIENT_ID & DISCORD_CLIENT_SECRET',
+    route: '/api/auth/oauth/discord'
+  }
+};
+
 const REGION_INFO = {
   us: { label: 'United States', currency: 'USD' },
   gb: { label: 'United Kingdom', currency: 'GBP' },
@@ -37,11 +61,10 @@ const state = {
   allSnapshots: [],
   selectedStore: 'steam',
   selectedRegion: 'us',
-  selectedMode: 'primus',
+  selectedMode: 'auto',
   selectedProduct: null,
   selectedSnapshotId: null,
   ledgerFilter: 'product',
-  selectedSocial: 'x',
   busy: false,
   eip6963Providers: []
 };
@@ -68,16 +91,14 @@ function formatMoney(amount, currency = 'USD') {
 function formatDateTime(tsSec) {
   if (!tsSec) return '--';
   const d = new Date(Number(tsSec) * 1000);
-  return d.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-function formatShortDate(tsSec) {
+function formatChartTick(tsSec, sameDay) {
   const d = new Date(Number(tsSec) * 1000);
+  if (sameDay) {
+    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
@@ -116,150 +137,260 @@ async function sha256HexBrowser(text) {
 async function solvePowChallenge() {
   const res = await apiJson('/api/auth/pow', { method: 'POST', body: '{}' });
   if (!res.ok || !res.data?.token) {
-    throw new Error('Could not initialize browser verification challenge.');
+    throw new Error('Could not start browser verification challenge.');
   }
   const { token, prefix } = res.data;
   for (let i = 0; i < 200000; i++) {
     const answer = String(i);
     const digest = await sha256HexBrowser(`${token}:${answer}`);
-    if (digest.startsWith(prefix)) {
-      return { powToken: token, powAnswer: answer };
-    }
+    if (digest.startsWith(prefix)) return { powToken: token, powAnswer: answer };
   }
-  throw new Error('Could not solve browser verification challenge.');
+  throw new Error('Could not complete browser verification challenge.');
 }
 
-/* Interactive Mouse-Reactive Editorial Canvas */
-function initAmbientCanvas() {
-  const canvas = $('ambientCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+/* Dual-Layer Fluid Rainbow Gas Smoke (Behind Cards) + Luminous Prism Sparks (Above Cards) */
+function initRainbowCursorFX() {
+  const smokeCanvas = $('smokeCanvas');
+  const sparkCanvas = $('sparkCanvas');
+  if (!smokeCanvas || !sparkCanvas) return;
+  const sCtx = smokeCanvas.getContext('2d');
+  const pCtx = sparkCanvas.getContext('2d');
+  if (!sCtx || !pCtx) return;
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let width = 0;
   let height = 0;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  const mouse = { x: -999, y: -999, tx: -999, ty: -999, active: false };
-  const nodes = [];
+  const plumes = [];
+  const sparks = [];
+  const wisps = [];
+  const MAX_PLUMES = 210;
+  const MAX_SPARKS = 180;
+  const MAX_WISPS = 90;
+
+  let hue = 16;
+  let lastX = null;
+  let lastY = null;
+  let idleTick = 0;
+  let userMoved = false;
 
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const c of [smokeCanvas, sparkCanvas]) {
+      c.width = Math.floor(width * dpr);
+      c.height = Math.floor(height * dpr);
+    }
+    sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
 
-    nodes.length = 0;
-    const spacing = width < 700 ? 84 : 74;
-    const cols = Math.ceil(width / spacing) + 1;
-    const rows = Math.ceil(height / spacing) + 1;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        nodes.push({
-          ox: c * spacing,
-          oy: r * spacing,
-          x: c * spacing,
-          y: r * spacing,
-          vx: 0,
-          vy: 0,
-          phase: (c * 0.45 + r * 0.72) % (Math.PI * 2)
-        });
+  function spawnPlume(x, y, vx, vy, baseHue, intensity = 1) {
+    if (plumes.length >= MAX_PLUMES) plumes.shift();
+    plumes.push({
+      x: x + (Math.random() - 0.5) * 14,
+      y: y + (Math.random() - 0.5) * 14,
+      vx: vx * 0.25 + (Math.random() - 0.5) * 1.15,
+      vy: vy * 0.25 - 0.35 + (Math.random() - 0.5) * 1.15,
+      radius: (20 + Math.random() * 20) * intensity,
+      grow: 1.15 + Math.random() * 0.9,
+      hue: (baseHue + (Math.random() - 0.5) * 26 + 360) % 360,
+      alpha: Math.min(0.46, (0.3 + Math.random() * 0.14) * intensity),
+      life: 0,
+      maxLife: 48 + Math.random() * 30,
+      swirl: (Math.random() - 0.5) * 0.095
+    });
+  }
+
+  function spawnWisp(x, y, vx, vy, baseHue) {
+    if (wisps.length >= MAX_WISPS) wisps.shift();
+    wisps.push({
+      x,
+      y,
+      vx: vx * 0.16 + (Math.random() - 0.5) * 0.65,
+      vy: vy * 0.16 - 0.22 + (Math.random() - 0.5) * 0.65,
+      radius: 10 + Math.random() * 11,
+      grow: 0.62,
+      hue: (baseHue + (Math.random() - 0.5) * 32 + 360) % 360,
+      alpha: 0.15 + Math.random() * 0.07,
+      life: 0,
+      maxLife: 28 + Math.random() * 16
+    });
+  }
+
+  function spawnSpark(x, y, vx, vy, baseHue, burst = false) {
+    if (sparks.length >= MAX_SPARKS) sparks.shift();
+    const angle = Math.random() * Math.PI * 2;
+    const speed = burst ? 2.0 + Math.random() * 4.2 : 0.8 + Math.random() * 2.2;
+    sparks.push({
+      x,
+      y,
+      px: x,
+      py: y,
+      vx: Math.cos(angle) * speed + vx * 0.16,
+      vy: Math.sin(angle) * speed + vy * 0.16 - 0.25,
+      size: burst ? 2.2 + Math.random() * 2.3 : 1.5 + Math.random() * 1.9,
+      hue: (baseHue + (Math.random() - 0.5) * 44 + 360) % 360,
+      life: 0,
+      maxLife: burst ? 34 + Math.random() * 22 : 24 + Math.random() * 16
+    });
+  }
+
+  function emitStroke(x, y) {
+    const px = lastX === null ? x : lastX;
+    const py = lastY === null ? y : lastY;
+    const dx = x - px;
+    const dy = y - py;
+    const dist = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.min(10, Math.ceil(dist / 9)));
+    const vx = Math.max(-18, Math.min(18, dx * 0.36));
+    const vy = Math.max(-18, Math.min(18, dy * 0.36));
+
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      const sx = px + dx * t;
+      const sy = py + dy * t;
+      hue = (hue + 2.6) % 360;
+      spawnPlume(sx, sy, vx, vy, hue, 1.08);
+      if (s % 2 === 0 || dist > 14) {
+        spawnPlume(sx, sy, vx * 0.55, vy * 0.55, (hue + 40) % 360, 0.88);
+        spawnWisp(sx, sy, vx, vy, (hue + 20) % 360);
+        spawnSpark(sx, sy, vx, vy, (hue + 14) % 360, false);
       }
     }
+    lastX = x;
+    lastY = y;
   }
 
   window.addEventListener('resize', resize);
   window.addEventListener('mousemove', (e) => {
-    mouse.tx = e.clientX;
-    mouse.ty = e.clientY;
-    mouse.active = true;
+    userMoved = true;
+    emitStroke(e.clientX, e.clientY);
   }, { passive: true });
-  window.addEventListener('mouseleave', () => {
-    mouse.active = false;
-  });
+
+  window.addEventListener('mousedown', (e) => {
+    userMoved = true;
+    for (let i = 0; i < 6; i++) {
+      spawnPlume(e.clientX, e.clientY, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (hue + i * 28) % 360, 1.2);
+    }
+    for (let i = 0; i < 16; i++) {
+      spawnSpark(e.clientX, e.clientY, 0, 0, (hue + i * 22) % 360, true);
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    const t = e.touches?.[0];
+    if (!t) return;
+    userMoved = true;
+    emitStroke(t.clientX, t.clientY);
+  }, { passive: true });
 
   resize();
 
-  let tick = 0;
-  function render() {
-    tick += 0.012;
-    ctx.clearRect(0, 0, width, height);
+  function frame() {
+    sCtx.clearRect(0, 0, width, height);
+    pCtx.clearRect(0, 0, width, height);
 
-    if (mouse.active) {
-      mouse.x += (mouse.tx - mouse.x) * 0.14;
-      mouse.y += (mouse.ty - mouse.y) * 0.14;
-    }
-
-    // Warm sunlit top-right and subtle mouse-tracking spotlight
-    const topGlow = ctx.createRadialGradient(width * 0.84, 90, 20, width * 0.84, 90, 420);
-    topGlow.addColorStop(0, 'rgba(240, 78, 31, 0.085)');
-    topGlow.addColorStop(0.55, 'rgba(251, 146, 60, 0.035)');
-    topGlow.addColorStop(1, 'rgba(250, 245, 238, 0)');
-    ctx.fillStyle = topGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    if (mouse.active && mouse.x > -100) {
-      const aura = ctx.createRadialGradient(mouse.x, mouse.y, 10, mouse.x, mouse.y, 240);
-      aura.addColorStop(0, 'rgba(240, 78, 31, 0.11)');
-      aura.addColorStop(0.55, 'rgba(24, 32, 48, 0.03)');
-      aura.addColorStop(1, 'rgba(250, 245, 238, 0)');
-      ctx.fillStyle = aura;
-      ctx.fillRect(0, 0, width, height);
-    }
-
-    const radius = 175;
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      const driftX = Math.sin(tick + n.phase) * 2.4;
-      const driftY = Math.cos(tick * 0.85 + n.phase) * 2.4;
-      let targetX = n.ox + driftX;
-      let targetY = n.oy + driftY;
-      let proximity = 0;
-
-      if (mouse.active && mouse.x > -100) {
-        const dx = mouse.x - n.ox;
-        const dy = mouse.y - n.oy;
-        const dist = Math.hypot(dx, dy);
-        if (dist < radius && dist > 1) {
-          proximity = 1 - dist / radius;
-          const pull = proximity * proximity * 14;
-          targetX += (dx / dist) * pull;
-          targetY += (dy / dist) * pull;
-        }
+    if (!userMoved && !prefersReduced) {
+      idleTick += 0.025;
+      if (Math.floor(idleTick * 60) % 4 === 0) {
+        const rx = width * (0.58 + Math.sin(idleTick * 0.9) * 0.24);
+        const ry = 138 + Math.cos(idleTick * 1.2) * 44;
+        hue = (hue + 3.2) % 360;
+        spawnPlume(rx, ry, Math.cos(idleTick) * 1.3, -0.45, hue, 0.85);
+        if (Math.random() < 0.45) spawnSpark(rx, ry, 0, -0.35, (hue + 24) % 360, false);
       }
+    }
 
-      n.vx = (n.vx + (targetX - n.x) * 0.12) * 0.76;
-      n.vy = (n.vy + (targetY - n.y) * 0.12) * 0.76;
-      n.x += n.vx;
-      n.y += n.vy;
-
-      // Subtle hairline links near cursor
-      if (proximity > 0.22) {
-        ctx.beginPath();
-        ctx.moveTo(n.x, n.y);
-        ctx.lineTo(mouse.x, mouse.y);
-        ctx.strokeStyle = `rgba(240, 78, 31, ${(proximity * 0.15).toFixed(3)})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+    // Back layer: dense rainbow gas smoke (looks dramatic across the navy masthead & margins)
+    for (let i = plumes.length - 1; i >= 0; i--) {
+      const p = plumes[i];
+      p.life += 1;
+      if (p.life >= p.maxLife) {
+        plumes.splice(i, 1);
+        continue;
       }
+      const prog = p.life / p.maxLife;
+      const angle = Math.atan2(p.vy, p.vx) + p.swirl;
+      const speed = Math.hypot(p.vx, p.vy) * 0.965;
+      p.vx = Math.cos(angle) * speed;
+      p.vy = Math.sin(angle) * speed - 0.03;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.radius += p.grow * (1 - prog * 0.4);
 
-      ctx.beginPath();
-      const dotR = 1.45 + proximity * 2.3;
-      ctx.arc(n.x, n.y, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = proximity > 0.18
-        ? `rgba(240, 78, 31, ${(0.22 + proximity * 0.55).toFixed(3)})`
-        : 'rgba(24, 32, 48, 0.11)';
-      ctx.fill();
+      const fade = Math.sin(Math.min(1, prog * 3.5) * (Math.PI / 2)) * (1 - prog) * (1 - prog);
+      const a = p.alpha * fade;
+      if (a <= 0.004) continue;
+
+      const grad = sCtx.createRadialGradient(p.x, p.y, p.radius * 0.06, p.x, p.y, p.radius);
+      grad.addColorStop(0, `hsla(${p.hue}, 96%, 60%, ${(a * 1.2).toFixed(3)})`);
+      grad.addColorStop(0.48, `hsla(${(p.hue + 26) % 360}, 94%, 62%, ${(a * 0.6).toFixed(3)})`);
+      grad.addColorStop(1, `hsla(${(p.hue + 52) % 360}, 92%, 66%, 0)`);
+
+      sCtx.fillStyle = grad;
+      sCtx.beginPath();
+      sCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      sCtx.fill();
     }
 
-    if (!prefersReduced) {
-      requestAnimationFrame(render);
+    // Front layer: delicate rainbow mist wisps + bright glowing prism sparks above cards
+    for (let i = wisps.length - 1; i >= 0; i--) {
+      const w = wisps[i];
+      w.life += 1;
+      if (w.life >= w.maxLife) {
+        wisps.splice(i, 1);
+        continue;
+      }
+      const prog = w.life / w.maxLife;
+      w.x += w.vx;
+      w.y += w.vy;
+      w.radius += w.grow;
+      const a = w.alpha * (1 - prog) * (1 - prog);
+      if (a <= 0.004) continue;
+      const grad = pCtx.createRadialGradient(w.x, w.y, 1, w.x, w.y, w.radius);
+      grad.addColorStop(0, `hsla(${w.hue}, 95%, 56%, ${a.toFixed(3)})`);
+      grad.addColorStop(1, `hsla(${(w.hue + 30) % 360}, 95%, 60%, 0)`);
+      pCtx.fillStyle = grad;
+      pCtx.beginPath();
+      pCtx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      pCtx.fill();
     }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life += 1;
+      if (s.life >= s.maxLife) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      s.px = s.x;
+      s.py = s.y;
+      s.vx *= 0.95;
+      s.vy = s.vy * 0.95 + 0.025;
+      s.x += s.vx;
+      s.y += s.vy;
+
+      const fade = 1 - s.life / s.maxLife;
+      pCtx.beginPath();
+      pCtx.moveTo(s.px, s.py);
+      pCtx.lineTo(s.x, s.y);
+      pCtx.strokeStyle = `hsla(${s.hue}, 98%, 54%, ${(fade * 0.9).toFixed(3)})`;
+      pCtx.lineWidth = s.size * fade;
+      pCtx.lineCap = 'round';
+      pCtx.stroke();
+
+      pCtx.beginPath();
+      pCtx.arc(s.x, s.y, Math.max(0.85, s.size * 0.78 * fade), 0, Math.PI * 2);
+      pCtx.fillStyle = `hsla(${s.hue}, 100%, 66%, ${(fade * 0.95).toFixed(3)})`;
+      pCtx.fill();
+    }
+
+    if (!prefersReduced) requestAnimationFrame(frame);
   }
 
-  render();
+  frame();
 }
 
 /* EIP-6963 Wallet Discovery */
@@ -277,7 +408,6 @@ function initWalletDiscovery() {
 function findInjectedProvider(walletKey) {
   const cfg = WALLET_CONFIG[walletKey];
   if (!cfg) return null;
-
   const byRdns = state.eip6963Providers.find((entry) =>
     cfg.rdns.some((r) => String(entry.info.rdns || '').toLowerCase() === r)
   );
@@ -298,11 +428,12 @@ async function connectWallet(walletKey) {
   const cfg = WALLET_CONFIG[walletKey];
   const errEl = $('authError');
   errEl.classList.add('hidden');
+  $('oauthSetupNotice').classList.add('hidden');
 
   const provider = findInjectedProvider(walletKey);
   if (!provider) {
     window.open(cfg.downloadUrl, '_blank', 'noopener,noreferrer');
-    errEl.textContent = `${cfg.name} was not detected in this browser. Opened its download page in a new tab.`;
+    errEl.textContent = `${cfg.name} was not detected in this browser. Opened its official download page in a new tab.`;
     errEl.classList.remove('hidden');
     return;
   }
@@ -341,7 +472,38 @@ async function connectWallet(walletKey) {
   }
 }
 
-/* UI Renderers */
+function handleOAuthClick(providerId) {
+  const meta = OAUTH_META[providerId];
+  if (!meta) return;
+  const setup = state.status?.oauthSetup?.[providerId];
+  $('authError').classList.add('hidden');
+
+  if (setup?.configured) {
+    window.location.href = meta.route;
+    return;
+  }
+
+  const notice = $('oauthSetupNotice');
+  notice.innerHTML = `
+    <strong>${escapeHtml(meta.label)} Connect:</strong> Direct ${escapeHtml(meta.label)} sign-in requires ${escapeHtml(meta.label)} app credentials to be added on this host. You can connect immediately with Bitget, MetaMask, or Rabby Wallet above, or verify prices right away as a guest.
+  `;
+  notice.classList.remove('hidden');
+}
+
+/* Renderers */
+function syncModeButtons() {
+  const effectiveMode =
+    state.selectedMode === 'auto'
+      ? (state.status?.readyForLive ? 'primus' : 'live-preview')
+      : state.selectedMode;
+
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.mode === effectiveMode);
+  });
+  $('runCheckLabel').textContent =
+    effectiveMode === 'primus' ? 'Verify Price with Primus' : 'Check Live Price';
+}
+
 function renderStatusAndSession() {
   const st = state.status;
   const pill = $('primusLivePill');
@@ -351,7 +513,7 @@ function renderStatusAndSession() {
     pillTxt.textContent = `Primus Live (${st.defaultAlgorithmType || 'proxytls'})`;
   } else {
     pill.className = 'status-pill status-pill--warn';
-    pillTxt.textContent = 'Live Preview Mode';
+    pillTxt.textContent = 'Preview Mode';
   }
 
   if (st?.quota) {
@@ -359,10 +521,25 @@ function renderStatusAndSession() {
   }
   if (st?.stats) {
     $('statAttested').textContent = String(st.stats.attestedSnapshots);
-    $('statProducts').textContent = String(st.stats.trackedProducts);
+    $('statTotal').textContent = String(st.stats.totalSnapshots);
   }
   if (st?.storage) {
     $('statStorage').textContent = st.storage.label;
+  }
+
+  if (st?.oauthSetup) {
+    const map = [
+      ['gmail', 'oauthStateGmail'],
+      ['x', 'oauthStateX'],
+      ['discord', 'oauthStateDiscord']
+    ];
+    for (const [key, badgeId] of map) {
+      const live = Boolean(st.oauthSetup[key]?.configured);
+      const el = $(badgeId);
+      if (!el) continue;
+      el.textContent = live ? 'Authorize' : 'Connect';
+      el.className = live ? 'oauth-badge oauth-badge--live' : 'oauth-badge';
+    }
   }
 
   const s = state.session;
@@ -371,11 +548,13 @@ function renderStatusAndSession() {
     authBtn.textContent = s.name;
     $('signedInBox').classList.remove('hidden');
     $('signedInName').textContent = s.name;
-    $('signedInAddr').textContent = s.address || `${s.provider} handle`;
+    $('signedInAddr').textContent = s.address || `${s.provider.toUpperCase()} verified`;
   } else {
-    authBtn.textContent = 'Connect Wallet';
+    authBtn.textContent = 'Connect Account';
     $('signedInBox').classList.add('hidden');
   }
+
+  syncModeButtons();
 }
 
 function getAllCatalogItems() {
@@ -411,8 +590,7 @@ function renderProductShelf() {
 
   shelf.querySelectorAll('.shelf-card').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const key = btn.dataset.key;
-      const found = getAllCatalogItems().find((i) => i.productKey === key);
+      const found = getAllCatalogItems().find((i) => i.productKey === btn.dataset.key);
       if (found) selectProduct(found);
     });
   });
@@ -435,6 +613,7 @@ function renderActiveProduct() {
   $('activeRegionBadge').textContent = `${reg.label} (${reg.currency})`;
   $('activeTitle').textContent = prod.title;
   $('activeMeta').textContent = `${prod.publisher || STORE_LABELS[prod.store]} · ID ${prod.externalId}`;
+
   const link = $('activeStoreLink');
   if (prod.storeUrl) {
     link.href = prod.storeUrl;
@@ -443,7 +622,6 @@ function renderActiveProduct() {
     link.classList.add('hidden');
   }
 
-  // Sync region buttons & store tabs
   document.querySelectorAll('.region-btn').forEach((b) => {
     const supported = prod.store === 'gog' ? b.dataset.region !== 'jp' : true;
     b.disabled = !supported;
@@ -456,10 +634,9 @@ function renderActiveProduct() {
   renderPriceChart(history);
   renderLedger();
 
-  // Select latest snapshot for inspector if none selected for this product
   if (latest && (!state.selectedSnapshotId || !state.allSnapshots.some((s) => s.id === state.selectedSnapshotId))) {
     selectSnapshot(latest.id);
-  } else if (state.selectedSnapshotId) {
+  } else {
     renderInspector();
   }
 }
@@ -475,12 +652,12 @@ function renderVerdictPanel(latest, history) {
 
   if (!latest) {
     panel.className = 'verdict-panel verdict-panel--neutral';
-    chip.textContent = 'Ready to verify';
+    chip.textContent = 'Ready to check';
     sourceChip.classList.add('hidden');
     nowEl.textContent = '--';
     wasEl.classList.add('hidden');
     discEl.classList.add('hidden');
-    sumEl.textContent = `No snapshots saved for ${REGION_INFO[state.selectedRegion]?.label || 'US'} yet. Click "Verify Price with Primus" to record a signed live price.`;
+    sumEl.textContent = `No price checks saved for ${REGION_INFO[state.selectedRegion]?.label || 'US'} yet. Click "Check Live Price" above to fetch live pricing from ${STORE_LABELS[state.selectedProduct?.store] || 'the store'}.`;
     $('metricLow').textContent = '--';
     $('metricMedian').textContent = '--';
     $('metricHigh').textContent = '--';
@@ -519,24 +696,18 @@ function renderVerdictPanel(latest, history) {
   $('metricMedian').textContent = formatMoney(medianVal, latest.currency);
   $('metricHigh').textContent = formatMoney(high, latest.currency);
   $('metricTrueSaving').textContent = trueSave > 0 ? `-${trueSave}%` : `${trueSave}%`;
-
-  // Pre-fill simulator with helpful values
-  if (!$('simInitial').value) {
-    $('simInitial').value = (high * 1.25).toFixed(2);
-    $('simFinal').value = Number(medianVal).toFixed(2);
-  }
 }
 
 function renderPriceChart(history) {
   const wrap = $('priceChartWrap');
   if (!history.length) {
-    wrap.innerHTML = `<div class="chart-empty">No verified points for ${escapeHtml(REGION_INFO[state.selectedRegion]?.label || 'this region')} yet. Run a check above to plot the first Primus-signed point.</div>`;
+    wrap.innerHTML = `<div class="chart-empty">No price snapshots recorded for ${escapeHtml(REGION_INFO[state.selectedRegion]?.label || 'this region')} yet. Click "Check Live Price" above to plot the first point.</div>`;
     return;
   }
 
   const W = 640;
   const H = 205;
-  const padL = 58;
+  const padL = 62;
   const padR = 24;
   const padT = 20;
   const padB = 34;
@@ -549,10 +720,10 @@ function renderPriceChart(history) {
   const maxVal = Math.max(...allVals) * 1.12 || 10;
   const span = Math.max(1, maxVal - minVal);
 
-  const xFor = (idx) => {
-    if (history.length === 1) return padL + innerW / 2;
-    return padL + (idx / (history.length - 1)) * innerW;
-  };
+  const uniqueDays = new Set(history.map((h) => new Date(Number(h.observedAt) * 1000).toDateString()));
+  const sameDay = history.length > 1 && uniqueDays.size === 1;
+
+  const xFor = (idx) => (history.length === 1 ? padL + innerW / 2 : padL + (idx / (history.length - 1)) * innerW);
   const yFor = (val) => padT + innerH - ((val - minVal) / span) * innerH;
 
   const finalPts = history.map((h, i) => ({ x: xFor(i), y: yFor(Number(h.finalPrice)), snap: h }));
@@ -568,31 +739,8 @@ function renderPriceChart(history) {
     const val = minVal + span * (1 - t);
     const y = padT + innerH * t;
     return `
-      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#E8DDD0" stroke-dasharray="3 4" />
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#E2E8F0" stroke-dasharray="3 4" />
       <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="10.5" font-family="JetBrains Mono, monospace">${escapeHtml(formatMoney(val, cur))}</text>
-    `;
-  }).join('');
-
-  const dots = finalPts.map((p) => {
-    const active = p.snap.id === state.selectedSnapshotId;
-    const attested = p.snap.source === 'primus-live';
-    return `
-      <g>
-        ${attested ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${active ? 11 : 8}" fill="rgba(240, 78, 31, 0.16)" />` : ''}
-        <circle
-          class="chart-point"
-          data-snap-id="${escapeHtml(p.snap.id)}"
-          cx="${p.x.toFixed(1)}"
-          cy="${p.y.toFixed(1)}"
-          r="${active ? 6.5 : 5}"
-          fill="${attested ? '#F04E1F' : '#182030'}"
-          stroke="#FFFFFF"
-          stroke-width="2"
-        >
-          <title>${escapeHtml(formatMoney(p.snap.finalPrice, cur))} · ${escapeHtml(formatDateTime(p.snap.observedAt))} (${escapeHtml(p.snap.verdict?.label || '')})</title>
-        </circle>
-        <text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748B" font-size="10" font-family="JetBrains Mono, monospace">${escapeHtml(formatShortDate(p.snap.observedAt))}</text>
-      </g>
     `;
   }).join('');
 
@@ -602,9 +750,32 @@ function renderPriceChart(history) {
       <line x1="${finalPts[0].x.toFixed(1)}" y1="${msrpPts[0].y.toFixed(1)}" x2="${finalPts[0].x.toFixed(1)}" y2="${finalPts[0].y.toFixed(1)}" stroke="#F04E1F" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.7" />
       <circle cx="${msrpPts[0].x.toFixed(1)}" cy="${msrpPts[0].y.toFixed(1)}" r="4.5" fill="#94A3B8" stroke="#FFFFFF" stroke-width="1.5" />
       <text x="${(msrpPts[0].x + 10).toFixed(1)}" y="${(msrpPts[0].y + 4).toFixed(1)}" fill="#64748B" font-size="10.5" font-family="JetBrains Mono, monospace">MSRP ${escapeHtml(formatMoney(history[0].initialPrice, cur))}</text>
-      <text x="${(finalPts[0].x + 12).toFixed(1)}" y="${(finalPts[0].y + 4).toFixed(1)}" fill="#F04E1F" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">Verified ${escapeHtml(formatMoney(history[0].finalPrice, cur))}</text>
+      <text x="${(finalPts[0].x + 12).toFixed(1)}" y="${(finalPts[0].y + 4).toFixed(1)}" fill="#F04E1F" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">Live ${escapeHtml(formatMoney(history[0].finalPrice, cur))}</text>
     `
     : '';
+
+  const dots = finalPts.map((p) => {
+    const active = p.snap.id === state.selectedSnapshotId;
+    const attested = p.snap.source === 'primus-live';
+    return `
+      <g>
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${active ? 11 : 8}" fill="rgba(240, 78, 31, 0.16)" />
+        <circle
+          class="chart-point"
+          data-snap-id="${escapeHtml(p.snap.id)}"
+          cx="${p.x.toFixed(1)}"
+          cy="${p.y.toFixed(1)}"
+          r="${active ? 6.5 : 5}"
+          fill="${attested ? '#F04E1F' : '#131B2E'}"
+          stroke="#FFFFFF"
+          stroke-width="2"
+        >
+          <title>${escapeHtml(formatMoney(p.snap.finalPrice, cur))} · ${escapeHtml(formatDateTime(p.snap.observedAt))}</title>
+        </circle>
+        <text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748B" font-size="10" font-family="JetBrains Mono, monospace">${escapeHtml(formatChartTick(p.snap.observedAt, sameDay))}</text>
+      </g>
+    `;
+  }).join('');
 
   wrap.innerHTML = `
     <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verified price history chart">
@@ -639,7 +810,7 @@ function renderLedger() {
     .sort((a, b) => b.observedAt - a.observedAt);
 
   if (!rows.length) {
-    listEl.innerHTML = '<div class="empty-box">No verified snapshots recorded here yet.</div>';
+    listEl.innerHTML = '<div class="empty-box">No saved price checks yet. Click "Check Live Price" to record one.</div>';
     return;
   }
 
@@ -647,7 +818,7 @@ function renderLedger() {
     .map((s) => {
       const active = s.id === state.selectedSnapshotId;
       const tone = s.verdict?.tone || 'neutral';
-      const srcLabel = s.source === 'primus-live' ? 'Primus Live' : 'Preview';
+      const srcLabel = s.source === 'primus-live' ? 'Primus Live' : 'Live Preview';
       return `
         <button type="button" class="ledger-item ${active ? 'is-active' : ''}" data-id="${escapeHtml(s.id)}" role="listitem">
           <div class="ledger-item-main">
@@ -719,7 +890,7 @@ function renderInspector(verifyData = null) {
   $('inspectorSnapshotId').textContent = snap.id;
   $('insObserved').textContent = formatDateTime(snap.observedAt);
   $('insAuthor').textContent = snap.author || 'guest';
-  $('insSigner').textContent = snap.recoveredSigner ? shortHash(snap.recoveredSigner, 10, 8) : 'Unattested preview';
+  $('insSigner').textContent = snap.recoveredSigner ? shortHash(snap.recoveredSigner, 10, 8) : 'Pending Primus keys';
   $('insDigest').textContent = shortHash(snap.snapshotDigest || snap.evidenceDigest, 12, 8);
 
   const bar = $('inspectorStatusBar');
@@ -733,7 +904,7 @@ function renderInspector(verifyData = null) {
     renderChecksList(verifyData.checks, snap.source);
   } else {
     bar.className = `inspector-status-bar ${snap.attested ? 'is-verified' : ''}`;
-    titleEl.textContent = snap.attested ? 'Primus zkTLS Attested' : 'Live Preview Snapshot';
+    titleEl.textContent = snap.attested ? 'Primus zkTLS Attested' : 'SHA-256 Live Preview';
     renderChecksList(
       {
         snapshotSeal: true,
@@ -749,15 +920,19 @@ function renderInspector(verifyData = null) {
     );
   }
 
-  const rawPre = $('rawAttestationPre');
-  rawPre.textContent = JSON.stringify(snap.attestation || {
-    note: 'Live Preview snapshot (switch to Primus zkTLS Live for a signed ECDSA attestation)',
-    snapshotId: snap.id,
-    storeUrlApi: snap.storeUrlApi,
-    finalPrice: snap.finalPrice,
-    initialPrice: snap.initialPrice,
-    snapshotDigest: snap.snapshotDigest
-  }, null, 2);
+  $('rawAttestationPre').textContent = JSON.stringify(
+    snap.attestation || {
+      mode: 'live-preview',
+      snapshotId: snap.id,
+      storeUrlApi: snap.storeUrlApi,
+      initialPrice: snap.initialPrice,
+      finalPrice: snap.finalPrice,
+      discountPercent: snap.discountPercent,
+      snapshotDigest: snap.snapshotDigest
+    },
+    null,
+    2
+  );
 }
 
 async function selectSnapshot(snapshotId, runLiveVerify = false) {
@@ -772,9 +947,7 @@ async function selectSnapshot(snapshotId, runLiveVerify = false) {
   }
   renderActiveProduct();
   renderInspector();
-  if (runLiveVerify && snap) {
-    await verifySelectedSnapshot();
-  }
+  if (runLiveVerify && snap) await verifySelectedSnapshot();
 }
 
 async function verifySelectedSnapshot() {
@@ -784,9 +957,7 @@ async function verifySelectedSnapshot() {
   btn.textContent = 'Checking...';
   try {
     const res = await apiJson(`/api/snapshots/${encodeURIComponent(state.selectedSnapshotId)}/verify`);
-    if (res.ok) {
-      renderInspector(res.data);
-    }
+    if (res.ok) renderInspector(res.data);
   } finally {
     btn.disabled = false;
     btn.textContent = 'Verify Proof';
@@ -796,18 +967,17 @@ async function verifySelectedSnapshot() {
 function selectProduct(prod) {
   state.selectedProduct = prod;
   state.selectedStore = prod.store;
-  if (prod.store === 'gog' && state.selectedRegion === 'jp') {
-    state.selectedRegion = 'us';
-  }
+  if (prod.store === 'gog' && state.selectedRegion === 'jp') state.selectedRegion = 'us';
+
   document.querySelectorAll('.store-tab').forEach((t) => {
     const active = t.dataset.store === prod.store;
     t.classList.toggle('is-active', active);
     t.setAttribute('aria-selected', String(active));
   });
+
   const hist = getProductHistory(prod.productKey, state.selectedRegion);
   state.selectedSnapshotId = hist.length ? hist[hist.length - 1].id : null;
-  $('simInitial').value = '';
-  $('simFinal').value = '';
+  $('regionalBox').classList.add('hidden');
   $('simResult').classList.add('hidden');
   resetPipelineStages();
   renderProductShelf();
@@ -840,10 +1010,15 @@ async function runPriceCheck() {
   btn.disabled = true;
   resetPipelineStages();
 
-  const usePrimus = state.selectedMode === 'primus' && state.status?.readyForLive;
-  label.textContent = usePrimus ? 'Running Primus zkTLS...' : 'Fetching Store Price...';
+  const effectiveMode =
+    state.selectedMode === 'auto'
+      ? (state.status?.readyForLive ? 'primus' : 'live-preview')
+      : state.selectedMode;
+  const usePrimus = effectiveMode === 'primus';
+
+  label.textContent = usePrimus ? 'Running Primus zkTLS...' : 'Fetching Live Price...';
   $('stageObserve').classList.add('is-running');
-  $('timeObserve').textContent = usePrimus ? 'Attesting over proxytls...' : 'Fetching JSON...';
+  $('timeObserve').textContent = usePrimus ? 'Attesting over proxytls...' : 'Fetching Store JSON...';
 
   try {
     let powFields = {};
@@ -860,7 +1035,7 @@ async function runPriceCheck() {
         store: prod.store,
         externalId: prod.externalId,
         region: state.selectedRegion,
-        mode: state.selectedMode,
+        mode: effectiveMode,
         title: prod.title,
         publisher: prod.publisher,
         category: prod.category,
@@ -871,9 +1046,8 @@ async function runPriceCheck() {
     });
 
     if (!res.ok || !res.data?.ok) {
-      $('stageObserve').classList.remove('is-running');
-      $('stageObserve').classList.add('is-fail');
-      setBanner('error', res.data?.error || `Verification failed (HTTP ${res.status}).`);
+      $('stageObserve').className = 'pipe-step is-fail';
+      setBanner('error', res.data?.error || `Price check failed (HTTP ${res.status}).`);
       if (res.data?.quota && state.status) {
         state.status.quota = res.data.quota;
         renderStatusAndSession();
@@ -903,11 +1077,49 @@ async function runPriceCheck() {
     });
   } catch (err) {
     $('stageObserve').className = 'pipe-step is-fail';
-    setBanner('error', err?.message || 'Unexpected error while verifying price.');
+    setBanner('error', err?.message || 'Unexpected error while checking price.');
   } finally {
     state.busy = false;
     btn.disabled = false;
-    label.textContent = state.selectedMode === 'primus' ? 'Verify Price with Primus' : 'Check Live Preview';
+    syncModeButtons();
+  }
+}
+
+async function runRegionalCompare() {
+  if (!state.selectedProduct) return;
+  const btn = $('compareRegionsBtn');
+  btn.disabled = true;
+  btn.textContent = 'Comparing...';
+  try {
+    const prod = state.selectedProduct;
+    const res = await apiJson(
+      `/api/compare-regions?store=${encodeURIComponent(prod.store)}&externalId=${encodeURIComponent(prod.externalId)}`
+    );
+    if (!res.ok || !res.data?.regions) {
+      setBanner('error', res.data?.error || 'Could not load regional prices.');
+      return;
+    }
+    $('regionalGrid').innerHTML = res.data.regions
+      .map((r) => {
+        if (!r.ok) {
+          return `<div class="region-card"><span>${escapeHtml(r.regionLabel)}</span><strong>N/A</strong><small>Unavailable</small></div>`;
+        }
+        const sub = r.discountPercent > 0
+          ? `MSRP ${formatMoney(r.initialPrice, r.currency)} (-${r.discountPercent}%)`
+          : 'Regular price';
+        return `
+          <div class="region-card">
+            <span>${escapeHtml(r.regionLabel)}</span>
+            <strong>${escapeHtml(formatMoney(r.finalPrice, r.currency))}</strong>
+            <small>${escapeHtml(sub)}</small>
+          </div>
+        `;
+      })
+      .join('');
+    $('regionalBox').classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Compare US · UK · EU';
   }
 }
 
@@ -919,7 +1131,6 @@ async function runCatalogSearch(e) {
     box.classList.add('hidden');
     return;
   }
-
   $('catalogSearchBtn').disabled = true;
   $('catalogSearchBtn').textContent = 'Searching...';
   try {
@@ -932,7 +1143,6 @@ async function runCatalogSearch(e) {
       box.classList.remove('hidden');
       return;
     }
-
     box.innerHTML = items
       .map((item, idx) => {
         const p = item.preview;
@@ -965,12 +1175,21 @@ async function runCatalogSearch(e) {
     });
   } finally {
     $('catalogSearchBtn').disabled = false;
-    $('catalogSearchBtn').textContent = 'Search Store';
+    $('catalogSearchBtn').textContent = 'Search';
   }
 }
 
-function runDiscountSimulator() {
+function getBaselineForSimulator() {
   const prod = state.selectedProduct;
+  const history = prod ? getProductHistory(prod.productKey, state.selectedRegion) : [];
+  if (!history.length) return { median: 59.99, currency: REGION_INFO[state.selectedRegion]?.currency || 'USD', fromHistory: false };
+  const finals = history.map((h) => Number(h.finalPrice)).sort((a, b) => a - b);
+  const mid = Math.floor(finals.length / 2);
+  const medianVal = finals.length % 2 === 1 ? finals[mid] : (finals[mid - 1] + finals[mid]) / 2;
+  return { median: medianVal, currency: history[history.length - 1].currency || 'USD', fromHistory: true };
+}
+
+function runDiscountSimulator() {
   const resEl = $('simResult');
   const initial = Number($('simInitial').value);
   const final = Number($('simFinal').value);
@@ -981,42 +1200,41 @@ function runDiscountSimulator() {
     return;
   }
 
-  const history = prod ? getProductHistory(prod.productKey, state.selectedRegion) : [];
-  const cur = history[history.length - 1]?.currency || REGION_INFO[state.selectedRegion]?.currency || 'USD';
+  const base = getBaselineForSimulator();
   const advDisc = initial > final ? Math.round(((initial - final) / initial) * 100) : 0;
+  const realSave = Math.round(((base.median - final) / base.median) * 100);
+  const baseTag = base.fromHistory ? 'verified baseline' : 'sample baseline ($59.99)';
 
-  if (!history.length) {
-    resEl.className = 'sim-result';
-    resEl.textContent = `Advertised drop is ${advDisc}% (${formatMoney(initial, cur)} -> ${formatMoney(final, cur)}). Record at least one Primus-verified snapshot first so Shelfcut can check for MSRP inflation.`;
-    resEl.classList.remove('hidden');
-    return;
-  }
-
-  const finals = history.map((h) => Number(h.finalPrice)).sort((a, b) => a - b);
-  const mid = Math.floor(finals.length / 2);
-  const baselineMedian = finals.length % 2 === 1 ? finals[mid] : (finals[mid - 1] + finals[mid]) / 2;
-  const realSave = Math.round(((baselineMedian - final) / baselineMedian) * 100);
-
-  if (advDisc > 0 && final >= baselineMedian * 0.985) {
+  if (advDisc > 0 && final >= base.median * 0.985) {
     resEl.className = 'sim-result sim-result--danger';
-    resEl.innerHTML = `<strong>FAKE / INFLATED SALE:</strong> Store claims <strong>-${advDisc}%</strong> off ${escapeHtml(formatMoney(initial, cur))}, yet ${escapeHtml(formatMoney(final, cur))} is not cheaper than the verified median baseline (${escapeHtml(formatMoney(baselineMedian, cur))}).`;
+    resEl.innerHTML = `<strong>FAKE / INFLATED SALE:</strong> Claimed <strong>-${advDisc}%</strong> off ${escapeHtml(formatMoney(initial, base.currency))}, yet ${escapeHtml(formatMoney(final, base.currency))} is not cheaper than the ${baseTag} (${escapeHtml(formatMoney(base.median, base.currency))}).`;
   } else if (advDisc > 0 && advDisc - realSave >= 10) {
     resEl.className = 'sim-result sim-result--warning';
-    resEl.innerHTML = `<strong>INFLATED ORIGINAL PRICE:</strong> Claimed discount is <strong>-${advDisc}%</strong>, while your true saving vs verified baseline (${escapeHtml(formatMoney(baselineMedian, cur))}) is only <strong>${Math.max(0, realSave)}%</strong>.`;
+    resEl.innerHTML = `<strong>INFLATED ORIGINAL PRICE:</strong> Store advertises <strong>-${advDisc}%</strong>, while your true saving vs the ${baseTag} (${escapeHtml(formatMoney(base.median, base.currency))}) is only <strong>${Math.max(0, realSave)}%</strong>.`;
   } else {
     resEl.className = 'sim-result sim-result--emerald';
-    resEl.innerHTML = `<strong>REAL DROP:</strong> ${escapeHtml(formatMoney(final, cur))} is genuinely <strong>${Math.max(0, realSave)}%</strong> below the verified baseline of ${escapeHtml(formatMoney(baselineMedian, cur))}.`;
+    resEl.innerHTML = `<strong>REAL DISCOUNT:</strong> ${escapeHtml(formatMoney(final, base.currency))} is genuinely <strong>${Math.max(0, realSave)}%</strong> cheaper than the ${baseTag} (${escapeHtml(formatMoney(base.median, base.currency))}).`;
   }
   resEl.classList.remove('hidden');
 }
 
-function openModal(id) {
-  $(id).classList.remove('hidden');
+function checkOAuthQueryMessages() {
+  const params = new URLSearchParams(window.location.search);
+  const setupProvider = params.get('auth_setup');
+  const authError = params.get('auth_error');
+  if (setupProvider || authError) {
+    openModal('authModal');
+    if (setupProvider) handleOAuthClick(setupProvider);
+    if (authError) {
+      $('authError').textContent = authError;
+      $('authError').classList.remove('hidden');
+    }
+    window.history.replaceState({}, '', window.location.pathname);
+  }
 }
 
-function closeModal(id) {
-  $(id).classList.add('hidden');
-}
+function openModal(id) { $(id).classList.remove('hidden'); }
+function closeModal(id) { $(id).classList.add('hidden'); }
 
 async function refreshAll(preferSnapshotId = null) {
   const [stRes, meRes, catRes, snapRes] = await Promise.all([
@@ -1032,23 +1250,16 @@ async function refreshAll(preferSnapshotId = null) {
     state.featured = catRes.data.featured || [];
     state.customTracked = catRes.data.customTracked || [];
   }
-  if (snapRes.ok) {
-    state.allSnapshots = snapRes.data.snapshots || [];
-  }
+  if (snapRes.ok) state.allSnapshots = snapRes.data.snapshots || [];
 
   if (!state.selectedProduct && state.featured.length) {
-    // Pick the first product that has verified snapshots, else first featured
     const withHistory = state.featured.find((f) => f.snapshotCount > 0) || state.featured[0];
     state.selectedProduct = withHistory;
     state.selectedStore = withHistory.store;
-    if (withHistory.latestSnapshot?.region) {
-      state.selectedRegion = withHistory.latestSnapshot.region;
-    }
+    if (withHistory.latestSnapshot?.region) state.selectedRegion = withHistory.latestSnapshot.region;
   }
 
-  if (preferSnapshotId) {
-    state.selectedSnapshotId = preferSnapshotId;
-  }
+  if (preferSnapshotId) state.selectedSnapshotId = preferSnapshotId;
 
   renderStatusAndSession();
   renderProductShelf();
@@ -1073,9 +1284,7 @@ function bindEvents() {
   document.querySelectorAll('.region-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.selectedRegion = btn.dataset.region;
-      const hist = state.selectedProduct
-        ? getProductHistory(state.selectedProduct.productKey, state.selectedRegion)
-        : [];
+      const hist = state.selectedProduct ? getProductHistory(state.selectedProduct.productKey, state.selectedRegion) : [];
       state.selectedSnapshotId = hist.length ? hist[hist.length - 1].id : null;
       renderActiveProduct();
     });
@@ -1084,10 +1293,7 @@ function bindEvents() {
   document.querySelectorAll('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.selectedMode = btn.dataset.mode;
-      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
-      $('runCheckLabel').textContent = state.selectedMode === 'primus'
-        ? 'Verify Price with Primus'
-        : 'Check Live Preview';
+      syncModeButtons();
     });
   });
 
@@ -1101,13 +1307,29 @@ function bindEvents() {
 
   $('catalogSearchForm').addEventListener('submit', runCatalogSearch);
   $('runCheckBtn').addEventListener('click', runPriceCheck);
+  $('compareRegionsBtn').addEventListener('click', runRegionalCompare);
+  $('closeRegionalBtn').addEventListener('click', () => $('regionalBox').classList.add('hidden'));
   $('reverifyBtn').addEventListener('click', verifySelectedSnapshot);
   $('runSimBtn').addEventListener('click', runDiscountSimulator);
+
+  $('presetFakeBtn').addEventListener('click', () => {
+    const base = getBaselineForSimulator();
+    $('simInitial').value = (base.median * 1.4).toFixed(2);
+    $('simFinal').value = base.median.toFixed(2);
+    runDiscountSimulator();
+  });
+
+  $('presetRealBtn').addEventListener('click', () => {
+    const base = getBaselineForSimulator();
+    $('simInitial').value = base.median.toFixed(2);
+    $('simFinal').value = (base.median * 0.45).toFixed(2);
+    runDiscountSimulator();
+  });
 
   $('toggleRawJsonBtn').addEventListener('click', () => {
     const pre = $('rawAttestationPre');
     const nowHidden = pre.classList.toggle('hidden');
-    $('toggleRawJsonBtn').textContent = nowHidden ? 'Show Attestation JSON' : 'Hide Attestation JSON';
+    $('toggleRawJsonBtn').textContent = nowHidden ? 'Show Proof JSON' : 'Hide Proof JSON';
   });
 
   $('copyJsonBtn').addEventListener('click', async () => {
@@ -1121,7 +1343,11 @@ function bindEvents() {
     }
   });
 
-  $('authTriggerBtn').addEventListener('click', () => openModal('authModal'));
+  $('authTriggerBtn').addEventListener('click', () => {
+    $('authError').classList.add('hidden');
+    $('oauthSetupNotice').classList.add('hidden');
+    openModal('authModal');
+  });
   $('closeAuthModal').addEventListener('click', () => closeModal('authModal'));
   $('openVerifierBtn').addEventListener('click', () => openModal('verifierModal'));
   $('closeVerifierModal').addEventListener('click', () => closeModal('verifierModal'));
@@ -1136,29 +1362,8 @@ function bindEvents() {
     row.addEventListener('click', () => connectWallet(row.dataset.wallet));
   });
 
-  document.querySelectorAll('.social-pill').forEach((pill) => {
-    pill.addEventListener('click', () => {
-      state.selectedSocial = pill.dataset.social;
-      document.querySelectorAll('.social-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
-    });
-  });
-
-  $('handleLoginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const handle = $('handleInput').value.trim();
-    if (!handle) return;
-    const res = await apiJson('/api/login/social', {
-      method: 'POST',
-      body: JSON.stringify({ provider: state.selectedSocial, handle })
-    });
-    if (!res.ok) {
-      $('authError').textContent = res.data?.error || 'Could not sign in.';
-      $('authError').classList.remove('hidden');
-      return;
-    }
-    $('handleInput').value = '';
-    await refreshAll();
-    closeModal('authModal');
+  document.querySelectorAll('.oauth-row').forEach((row) => {
+    row.addEventListener('click', () => handleOAuthClick(row.dataset.oauth));
   });
 
   $('logoutBtn').addEventListener('click', async () => {
@@ -1178,10 +1383,7 @@ function bindEvents() {
       out.textContent = 'Invalid JSON input. Paste a complete Primus attestation JSON object.';
       return;
     }
-    const res = await apiJson('/api/proof/verify', {
-      method: 'POST',
-      body: JSON.stringify(parsed)
-    });
+    const res = await apiJson('/api/proof/verify', { method: 'POST', body: JSON.stringify(parsed) });
     if (res.ok && res.data?.verified) {
       out.className = 'standalone-result sim-result--emerald';
       out.innerHTML = `<strong>VALID PRIMUS ATTESTATION</strong><br/>Signer recovered: <code>${escapeHtml(res.data.recoveredSigner)}</code><br/>Verified price: <strong>${escapeHtml(formatMoney(res.data.parsedPrice?.finalPrice, res.data.parsedPrice?.currency))}</strong>`;
@@ -1192,7 +1394,7 @@ function bindEvents() {
   });
 }
 
-initAmbientCanvas();
+initRainbowCursorFX();
 initWalletDiscovery();
 bindEvents();
-refreshAll();
+refreshAll().then(checkOAuthQueryMessages);
