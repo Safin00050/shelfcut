@@ -1,24 +1,14 @@
 <p align="center">
-  <img src="./public/shelfcut-logo.png" alt="Shelfcut logo" width="84" height="84" />
-</p>
-
-<h1 align="center">Shelfcut</h1>
-
-<p align="center">
-  Verified digital store price history and real-vs-fake discount checker built on <strong>Primus Labs zkTLS</strong>.
+  <a href="https://shelfcut.vercel.app">
+    <img src="./docs/shelfcut-banner.svg" alt="Shelfcut animated banner powered by Primus Labs zkTLS" width="100%" />
+  </a>
 </p>
 
 <p align="center">
   <a href="https://shelfcut.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-shelfcut.vercel.app-F04E1F?style=for-the-badge" alt="Live Demo" /></a>
-  <img src="https://img.shields.io/badge/Primus_zkTLS-v0.3.9_(proxytls)-131B2E?style=for-the-badge" alt="Primus zkTLS v0.3.9" />
+  <img src="https://img.shields.io/badge/Primus_zkTLS-v0.3.9_(WASM)-131B2E?style=for-the-badge" alt="Primus zkTLS v0.3.9" />
   <img src="https://img.shields.io/badge/Storage-Vercel_Blob-1C2B48?style=for-the-badge" alt="Vercel Blob Storage" />
-  <img src="https://img.shields.io/badge/Runtime-Node.js_ESM-0F766E?style=for-the-badge" alt="Node.js ESM" />
-</p>
-
-<p align="center">
-  <a href="https://shelfcut.vercel.app">
-    <img src="./docs/shelfcut-live.png" alt="Shelfcut live production interface verifying Cyberpunk 2077 on Steam with Primus zkTLS" width="100%" />
-  </a>
+  <img src="https://img.shields.io/badge/Tests-12%2F12_Passing-059669?style=for-the-badge" alt="12/12 Tests Passing" />
 </p>
 
 ---
@@ -26,16 +16,26 @@
 ## Live Application
 
 - **Production URL:** [https://shelfcut.vercel.app](https://shelfcut.vercel.app)
-- **Primus Integration:** Live `@primuslabs/zktls-core-sdk` (`v0.3.9`) over `proxytls`
+- **Primus Integration:** Live `@primuslabs/zktls-core-sdk` (`v0.3.9`, `WASM · proxytls`)
 - **Persistence:** Private Vercel Blob storage (durable across deployments and cold starts)
 
 Open any featured product or search Steam, GOG, or Apple App Store directly in the live app, click **Verify Price with Primus**, and inspect the recovered `PADO_ADDRESS` ECDSA signature plus all 7 verification checks.
 
-## What Problem Shelfcut Solves
+<p align="center">
+  <a href="https://shelfcut.vercel.app">
+    <img src="./docs/shelfcut-live.png" alt="Shelfcut live production interface verifying Cyberpunk 2077 on Steam with Primus zkTLS" width="100%" />
+  </a>
+</p>
+
+## How Shelfcut Works
 
 Digital storefronts regularly mark up a product's displayed original price shortly before a promotion so a normal price appears as a steep percentage discount. Regular price trackers rely on unverified scraping stored in a central database where neither the shopper nor a third party can prove what the storefront actually returned over HTTPS at that timestamp.
 
-Shelfcut replaces trust-me price logs with cryptographic HTTPS proofs:
+Shelfcut replaces trust-me price logs with cryptographic HTTPS proofs built on **Primus Labs zkTLS**:
+
+<p align="center">
+  <img src="./docs/shelfcut-flow.svg" alt="Shelfcut four-stage Primus zkTLS verification pipeline" width="100%" />
+</p>
 
 1. **Observe:** Fetches live product pricing directly from official storefront JSON APIs through Primus Labs `proxytls`.
 2. **Verify:** Recovers the ECDSA attestor signature against Primus `PADO_ADDRESS` (`0x5Ed3176045F68617B0958a61ac1868875C98C14d`) and checks the exact store URL, HTTP `GET` method, JSONPath extractors, signed price values, `checkHash`, and recipient binding.
@@ -50,17 +50,17 @@ Shelfcut replaces trust-me price logs with cryptographic HTTPS proofs:
 | **GOG Store** | `api.gog.com/products/{id}/prices` | US, UK, EU (DE) | `$._embedded.prices[0].basePrice`, `finalPrice`, `currency.code` |
 | **Apple App Store** | `itunes.apple.com/lookup` | US, UK, EU (DE), JP | `$.results[0].price`, `currency`, `trackName` |
 
-Every storefront supports live search from the top bar, multi-region currency comparison (`US / UK / EU / JP`), and interactive price history charts.
+Every storefront supports live search from the top bar, multi-region currency comparison (`US / UK / EU / JP`), and interactive SVG price history charts.
 
 ## Real vs Fake Discount Classification
 
-Each fresh Primus-verified price check is evaluated by `lib/verdict.mjs` against prior verified snapshots for the same product and region:
+Each fresh Primus-verified price check is evaluated by `lib/verdict.mjs` against prior Primus-verified snapshots for the same product and region:
 
 | Verdict Code | Badge | Rule |
 | :--- | :--- | :--- |
 | `ALL_TIME_LOW` | All-Time Low | Verified final price is strictly lower than the historical verified low. |
-| `REAL_DROP` | Real Discount / Verified Live Sale | Genuine discount below the verified median price without anchor manipulation. |
-| `FAKE_DISCOUNT` | Fake / Inflated Sale | Store advertises a discount, yet the checkout price is at or above the verified median price. |
+| `REAL_DROP` | Real Discount / Verified Live Sale | Genuine discount below the verified baseline without MSRP inflation. |
+| `FAKE_DISCOUNT` | Fake / Inflated Sale | Store advertises a discount, yet the checkout price is at or above the verified regular baseline (or runs as a perpetual 7+ day fake sale). |
 | `INFLATED_ANCHOR` | Inflated Original Price | Displayed original price jumped 8%+ above prior verified MSRP, overstating the real saving by 10+ percentage points. |
 | `PRICE_HIKE` | Price Increased | Regular price rose more than 1.5% above the previous verified snapshot. |
 | `BASELINE_RECORDED` | Baseline Recorded | First verified price observation recorded for future sale audits. |
@@ -98,9 +98,11 @@ shelfcut/
 │   ├── shelfcut-logo.png
 │   └── primus-badge.png
 ├── scripts/
-│   ├── test.mjs         # Unit, verdict, tamper, replay, and PoW test suite
+│   ├── test.mjs         # 12 unit, verdict, tamper, replay, PoW, and auth tests
 │   └── verify.mjs       # Live Primus proxytls integration check against Steam
 ├── docs/
+│   ├── shelfcut-banner.svg
+│   ├── shelfcut-flow.svg
 │   └── shelfcut-live.png
 └── vercel.json          # Vercel Node runtime & WASM bundle configuration
 ```

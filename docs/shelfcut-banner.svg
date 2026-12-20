@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Shelfcut animated header banner powered by Primus Labs zkTLS">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#17233B"/>
+      <stop offset="100%" stop-color="#1E2F4F"/>
+    </linearGradient>
+    <radialGradient id="orangeGlow" cx="88%" cy="15%" r="55%">
+      <stop offset="0%" stop-color="#F04E1F" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#F04E1F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="skyGlow" cx="12%" cy="92%" r="48%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F04E1F"/>
+      <stop offset="50%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#F04E1F"/>
+    </linearGradient>
+    <linearGradient id="sparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F04E1F" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#F04E1F" stop-opacity="0.02"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="1200" height="300" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="300" fill="url(#bgGrad)"/>
+    <rect width="1200" height="300" fill="url(#orangeGlow)"/>
+    <rect width="1200" height="300" fill="url(#skyGlow)"/>
+
+    <!-- Subtle architectural grid -->
+    <g stroke="#94A3B8" stroke-opacity="0.08" stroke-width="1">
+      <line x1="0" y1="60" x2="1200" y2="60"/>
+      <line x1="0" y1="120" x2="1200" y2="120"/>
+      <line x1="0" y1="180" x2="1200" y2="180"/>
+      <line x1="0" y1="240" x2="1200" y2="240"/>
+      <line x1="200" y1="0" x2="200" y2="300"/>
+      <line x1="400" y1="0" x2="400" y2="300"/>
+      <line x1="600" y1="0" x2="600" y2="300"/>
+      <line x1="800" y1="0" x2="800" y2="300"/>
+      <line x1="1000" y1="0" x2="1000" y2="300"/>
+    </g>
+
+    <!-- Animated shimmer sweep across bottom border -->
+    <rect x="0" y="294" width="1200" height="6" fill="url(#accentLine)"/>
+    <rect x="-240" y="294" width="240" height="6" fill="#FFFFFF" opacity="0.55">
+      <animate attributeName="x" from="-240" to="1200" dur="3.6s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Left Brand Mark (Shelfcut S-slash emblem) -->
+    <g transform="translate(56, 52)">
+      <rect x="0" y="0" width="64" height="64" rx="16" fill="#F04E1F"/>
+      <text x="32" y="47" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="44" font-weight="900" fill="#101728">S</text>
+      <line x1="9" y1="17" x2="55" y2="49" stroke="#FFF7ED" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+
+    <!-- Live Primus Pill -->
+    <g transform="translate(138, 60)">
+      <rect x="0" y="0" width="256" height="30" rx="15" fill="#10B981" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.45" stroke-width="1"/>
+      <circle cx="18" cy="15" r="4.5" fill="#34D399">
+        <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="18" cy="15" r="4.5" fill="none" stroke="#34D399" stroke-width="1.5">
+        <animate attributeName="r" values="4.5;10;4.5" dur="1.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.7;0;0.7" dur="1.8s" repeatCount="indefinite"/>
+      </circle>
+      <text x="32" y="19.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#A7F3D0">PRIMUS zkTLS LIVE · WASM</text>
+    </g>
+
+    <!-- Main Title & Copy -->
+    <text x="56" y="168" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="48" font-weight="800" fill="#FFFFFF" letter-spacing="-1">Shelfcut</text>
+    <text x="56" y="206" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="19" font-weight="500" fill="#CBD5E1">Verified digital store price history and real-vs-fake discount checker.</text>
+
+    <!-- Storefront Tags -->
+    <g transform="translate(56, 228)" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" font-weight="600">
+      <rect x="0" y="0" width="114" height="30" rx="9" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.15"/>
+      <text x="57" y="19.5" text-anchor="middle" fill="#F8FAFC">Steam Store</text>
+
+      <rect x="126" y="0" width="102" height="30" rx="9" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.15"/>
+      <text x="177" y="19.5" text-anchor="middle" fill="#F8FAFC">GOG Store</text>
+
+      <rect x="240" y="0" width="136" height="30" rx="9" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.15"/>
+      <text x="308" y="19.5" text-anchor="middle" fill="#F8FAFC">Apple App Store</text>
+
+      <rect x="388" y="0" width="128" height="30" rx="9" fill="#F04E1F" fill-opacity="0.2" stroke="#FB923C" stroke-opacity="0.45"/>
+      <text x="452" y="19.5" text-anchor="middle" fill="#FED7AA">Vercel Blob</text>
+    </g>
+
+    <!-- Right Animated Proof Card -->
+    <g transform="translate(760, 42)">
+      <rect x="0" y="0" width="388" height="214" rx="18" fill="#0B1222" fill-opacity="0.88" stroke="#334155" stroke-width="1.2"/>
+
+      <text x="22" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#94A3B8">LIVE ATTESTATION SNAPSHOT</text>
+      <rect x="254" y="14" width="112" height="22" rx="11" fill="#10B981" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.5"/>
+      <text x="310" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#6EE7B7">7/7 PASS</text>
+
+      <text x="22" y="60" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">Cyberpunk 2077</text>
+      <text x="22" y="83" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#FB923C">$17.99</text>
+      <text x="84" y="83" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#64748B" text-decoration="line-through">$59.99</text>
+      <rect x="140" y="69" width="126" height="20" rx="6" fill="#065F46"/>
+      <text x="203" y="83" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.5" font-weight="700" fill="#A7F3D0">VERIFIED -70%</text>
+
+      <!-- Animated Price Sparkline -->
+      <line x1="22" y1="112" x2="366" y2="112" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <text x="366" y="106" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#94A3B8">MSRP $59.99</text>
+
+      <path d="M 24 114 L 120 114 L 190 154 L 364 154 L 364 176 L 24 176 Z" fill="url(#sparkFill)"/>
+      <path d="M 24 114 L 120 114 L 190 154 L 364 154" fill="none" stroke="#F04E1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="420" stroke-dashoffset="420">
+        <animate attributeName="stroke-dashoffset" values="420;0;0" keyTimes="0;0.55;1" dur="3.8s" repeatCount="indefinite"/>
+      </path>
+
+      <!-- Pulsing live verified dot -->
+      <circle cx="364" cy="154" r="5" fill="#F04E1F" stroke="#FFFFFF" stroke-width="2"/>
+      <circle cx="364" cy="154" r="5" fill="none" stroke="#F04E1F" stroke-width="2">
+        <animate attributeName="r" values="5;14;5" dur="2.2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.85;0;0.85" dur="2.2s" repeatCount="indefinite"/>
+      </circle>
+
+      <!-- Signer Footer -->
+      <line x1="22" y1="184" x2="366" y2="184" stroke="#1E293B" stroke-width="1"/>
+      <text x="22" y="201" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#94A3B8">Signer: 0x5Ed31760...5C98C14d (PADO)</text>
+    </g>
+  </g>
+</svg>

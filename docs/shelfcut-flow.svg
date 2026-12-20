@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="1200" height="240" role="img" aria-label="Shelfcut 4-stage Primus zkTLS verification pipeline">
+  <defs>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#17233B"/>
+    </linearGradient>
+    <linearGradient id="pipeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F04E1F"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="240" rx="20" fill="url(#panelBg)"/>
+  <rect x="1" y="1" width="1198" height="238" rx="19" fill="none" stroke="#334155" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <text x="36" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#FB923C" letter-spacing="1">FOUR-STAGE PRIMUS zkTLS VERIFICATION FLOW</text>
+  <text x="1164" y="38" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#94A3B8">@primuslabs/zktls-core-sdk v0.3.9</text>
+
+  <!-- Connecting Pipeline Tracks -->
+  <line x1="278" y1="136" x2="322" y2="136" stroke="url(#pipeGrad)" stroke-width="2.5" stroke-dasharray="4 4"/>
+  <line x1="576" y1="136" x2="620" y2="136" stroke="url(#pipeGrad)" stroke-width="2.5" stroke-dasharray="4 4"/>
+  <line x1="874" y1="136" x2="918" y2="136" stroke="url(#pipeGrad)" stroke-width="2.5" stroke-dasharray="4 4"/>
+
+  <!-- Animated Data Pulses -->
+  <circle cy="136" r="4.5" fill="#F04E1F">
+    <animate attributeName="cx" values="278;322" dur="1.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;0" dur="1.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle cy="136" r="4.5" fill="#38BDF8">
+    <animate attributeName="cx" values="576;620" dur="1.4s" begin="0.45s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;0" dur="1.4s" begin="0.45s" repeatCount="indefinite"/>
+  </circle>
+  <circle cy="136" r="4.5" fill="#10B981">
+    <animate attributeName="cx" values="874;918" dur="1.4s" begin="0.9s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;0" dur="1.4s" begin="0.9s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Stage 01: Observe -->
+  <g transform="translate(36, 60)">
+    <rect width="242" height="150" rx="14" fill="#1E293B" fill-opacity="0.72" stroke="#F04E1F" stroke-opacity="0.55" stroke-width="1.2"/>
+    <rect x="16" y="16" width="34" height="22" rx="6" fill="#F04E1F"/>
+    <text x="33" y="31" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#FFFFFF">01</text>
+    <text x="60" y="32" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">Observe</text>
+    <text x="16" y="64" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">Fetches live JSON pricing</text>
+    <text x="16" y="83" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">from Steam, GOG, and Apple</text>
+    <text x="16" y="102" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">over Primus proxytls.</text>
+    <text x="16" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#FB923C">HTTPS + JSONPath Resolvers</text>
+  </g>
+
+  <!-- Stage 02: Verify -->
+  <g transform="translate(334, 60)">
+    <rect width="242" height="150" rx="14" fill="#1E293B" fill-opacity="0.72" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.2"/>
+    <rect x="16" y="16" width="34" height="22" rx="6" fill="#0284C7"/>
+    <text x="33" y="31" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#FFFFFF">02</text>
+    <text x="60" y="32" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">Verify</text>
+    <text x="16" y="64" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">Recovers ECDSA signer</text>
+    <text x="16" y="83" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">against PADO_ADDRESS and</text>
+    <text x="16" y="102" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">checks 9 semantic fields.</text>
+    <text x="16" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#7DD3FC">Fail-Closed ECDSA Check</text>
+  </g>
+
+  <!-- Stage 03: Compare -->
+  <g transform="translate(632, 60)">
+    <rect width="242" height="150" rx="14" fill="#1E293B" fill-opacity="0.72" stroke="#F59E0B" stroke-opacity="0.5" stroke-width="1.2"/>
+    <rect x="16" y="16" width="34" height="22" rx="6" fill="#D97706"/>
+    <text x="33" y="31" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#FFFFFF">03</text>
+    <text x="60" y="32" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">Compare</text>
+    <text x="16" y="64" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">Audits sale against prior</text>
+    <text x="16" y="83" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">Primus history to flag fake</text>
+    <text x="16" y="102" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">sales and anchor markups.</text>
+    <text x="16" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#FCD34D">Real vs Fake Sale Engine</text>
+  </g>
+
+  <!-- Stage 04: Record -->
+  <g transform="translate(930, 60)">
+    <rect width="234" height="150" rx="14" fill="#1E293B" fill-opacity="0.72" stroke="#10B981" stroke-opacity="0.55" stroke-width="1.2"/>
+    <rect x="16" y="16" width="34" height="22" rx="6" fill="#059669"/>
+    <text x="33" y="31" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#FFFFFF">04</text>
+    <text x="60" y="32" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">Record</text>
+    <text x="16" y="64" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">Seals v2 SHA-256 receipt</text>
+    <text x="16" y="83" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">with anti-replay guard into</text>
+    <text x="16" y="102" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#CBD5E1">durable Vercel Blob store.</text>
+    <text x="16" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6EE7B7">SHA-256 + Vercel Blob</text>
+  </g>
+</svg>

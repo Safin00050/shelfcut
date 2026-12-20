@@ -874,28 +874,43 @@ html, body {
 .footer-links {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 .footer-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
   border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
-  color: var(--ink-soft);
+  color: var(--ink);
   text-decoration: none;
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   font-weight: 600;
-  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+  transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease, box-shadow 0.14s ease;
 }
 .footer-link:hover {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-hover);
+  background: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
 }
+.footer-link--github:hover { border-color: #181717; }
+.footer-link--x:hover { border-color: #000000; }
+.footer-link--discord:hover { border-color: #5865F2; color: #5865F2; }
+.footer-brand-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.footer-brand-icon--github { background: #181717; }
+.footer-brand-icon--x { background: #000000; }
+.footer-brand-icon--discord { background: #5865F2; }
 .primus-credit { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font-size: 0.86rem; font-weight: 700; }
 .primus-badge { border-radius: 6px; display: block; }
 
