@@ -24,15 +24,15 @@
   <line x1="874" y1="136" x2="918" y2="136" stroke="url(#pipeGrad)" stroke-width="2.5" stroke-dasharray="4 4"/>
 
   <!-- Animated Data Pulses -->
-  <circle cy="136" r="4.5" fill="#F04E1F">
+  <circle cx="278" cy="136" r="4.5" fill="#F04E1F" opacity="0">
     <animate attributeName="cx" values="278;322" dur="1.4s" repeatCount="indefinite"/>
     <animate attributeName="opacity" values="0;1;0" dur="1.4s" repeatCount="indefinite"/>
   </circle>
-  <circle cy="136" r="4.5" fill="#38BDF8">
+  <circle cx="576" cy="136" r="4.5" fill="#38BDF8" opacity="0">
     <animate attributeName="cx" values="576;620" dur="1.4s" begin="0.45s" repeatCount="indefinite"/>
     <animate attributeName="opacity" values="0;1;0" dur="1.4s" begin="0.45s" repeatCount="indefinite"/>
   </circle>
-  <circle cy="136" r="4.5" fill="#10B981">
+  <circle cx="874" cy="136" r="4.5" fill="#10B981" opacity="0">
     <animate attributeName="cx" values="874;918" dur="1.4s" begin="0.9s" repeatCount="indefinite"/>
     <animate attributeName="opacity" values="0;1;0" dur="1.4s" begin="0.9s" repeatCount="indefinite"/>
   </circle>
