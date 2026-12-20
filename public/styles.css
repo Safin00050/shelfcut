@@ -868,10 +868,34 @@ html, body {
   gap: 14px;
   flex-wrap: wrap;
 }
-.footer-left { display: inline-flex; align-items: center; gap: 9px; font-size: 0.84rem; font-weight: 600; color: var(--ink-soft); }
-.footer-left a { color: var(--ink); text-decoration: none; }
-.footer-left a:hover { color: var(--accent); }
+.footer-left { display: inline-flex; align-items: center; gap: 9px; font-size: 0.86rem; font-weight: 700; color: var(--ink); }
+.footer-brand-name { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; color: var(--ink); }
 .footer-app-logo { border-radius: 6px; }
+.footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+.footer-link:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
 .primus-credit { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font-size: 0.86rem; font-weight: 700; }
 .primus-badge { border-radius: 6px; display: block; }
 

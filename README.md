@@ -151,6 +151,8 @@ npm start         # Starts Shelfcut locally at http://127.0.0.1:4321
 - [Primus Developer Hub](https://dev.primuslabs.xyz/)
 - [Primus Documentation](https://docs.primuslabs.xyz/)
 - [Primus GitHub](https://github.com/primus-labs)
+- [Primus X](https://x.com/primus_labs)
+- [Primus Discord](https://discord.com/invite/pdrNxRrApX)
 
 ---
 
