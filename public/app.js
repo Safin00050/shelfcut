@@ -800,7 +800,7 @@ function renderVerdictPanel(latest, history) {
     return;
   }
 
-  const v = latest.verdict || { label: 'Verified', tone: 'neutral', summary: '' };
+  const v = latest.auditVerdict || latest.verdict || { label: 'Verified', tone: 'neutral', summary: '' };
   panel.className = `verdict-panel verdict-panel--${v.tone || 'neutral'}`;
   chip.textContent = v.label || 'Verified';
 
@@ -956,7 +956,8 @@ function renderLedger() {
   listEl.innerHTML = rows
     .map((s) => {
       const active = s.id === state.selectedSnapshotId;
-      const tone = s.verdict?.tone || 'neutral';
+      const v = s.auditVerdict || s.verdict;
+      const tone = v?.tone || 'neutral';
       const srcLabel = s.source === 'primus-live' ? 'Primus Live' : 'Live Preview';
       return `
         <button type="button" class="ledger-item ${active ? 'is-active' : ''}" data-id="${escapeHtml(s.id)}" role="listitem">
@@ -971,7 +972,7 @@ function renderLedger() {
           </div>
           <div class="ledger-item-right">
             <span class="ledger-price">${escapeHtml(formatMoney(s.finalPrice, s.currency))}</span>
-            <span class="ledger-tag ledger-tag--${escapeHtml(tone)}">${escapeHtml(s.verdict?.label || 'Verified')}</span>
+            <span class="ledger-tag ledger-tag--${escapeHtml(tone)}">${escapeHtml(v?.label || 'Verified')}</span>
           </div>
         </button>
       `;

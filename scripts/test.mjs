@@ -88,6 +88,39 @@ await test('Discount engine detects ALL_TIME_LOW on genuine new verified low', (
   assert.equal(verdict.tone, 'emerald');
 });
 
+await test('Checking the same ongoing real sale twice does not falsely trigger FAKE_DISCOUNT', () => {
+  const history = [
+    { finalPrice: 17.99, initialPrice: 59.99, discountPercent: 70, observedAt: 1797786700 }
+  ];
+  const verdict = evaluateDiscountVerdict({
+    initialPrice: 59.99,
+    finalPrice: 17.99,
+    discountPercent: 70,
+    currency: 'USD',
+    priorSnapshots: history
+  });
+  assert.equal(verdict.code, 'REAL_DROP');
+  assert.equal(verdict.tone, 'emerald');
+  assert.equal(Math.round(verdict.trueSavingVsBaselinePct), 70);
+});
+
+await test('Perpetual always-on-sale spanning 7+ days flags FAKE_DISCOUNT', () => {
+  const history = [
+    { finalPrice: 29.99, initialPrice: 59.99, discountPercent: 50, observedAt: 1700000000 },
+    { finalPrice: 29.99, initialPrice: 59.99, discountPercent: 50, observedAt: 1700400000 },
+    { finalPrice: 29.99, initialPrice: 59.99, discountPercent: 50, observedAt: 1700700000 }
+  ];
+  const verdict = evaluateDiscountVerdict({
+    initialPrice: 59.99,
+    finalPrice: 29.99,
+    discountPercent: 50,
+    currency: 'USD',
+    priorSnapshots: history
+  });
+  assert.equal(verdict.code, 'FAKE_DISCOUNT');
+  assert.equal(verdict.tone, 'danger');
+});
+
 await test('Snapshot SHA-256 seal detects post-save price tampering', async () => {
   const snap = await recordPriceSnapshot({
     proof: {

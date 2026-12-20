@@ -141,7 +141,7 @@ PRIMUS_ALGORITHM_TYPE=proxytls
 Run the test suite, live Primus check, or local server:
 
 ```bash
-npm test          # Runs 10 unit, verdict, tamper, anti-replay, PoW, and auth tests
+npm test          # Runs 12 unit, verdict, tamper, anti-replay, PoW, and auth tests
 npm run verify    # Executes a live Primus proxytls proof against Steam Store
 npm start         # Starts Shelfcut locally at http://127.0.0.1:4321
 ```
