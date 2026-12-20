@@ -73,8 +73,8 @@ The interface also includes an interactive **Fake Discount Reality Checker** so 
 - **Fail-Closed Verification (`lib/proof.mjs`):** Rejects proofs if ECDSA recovery does not match `PADO_ADDRESS`, if the attested URL/method/JSONPath diverges from the requested storefront spec, if `checkHash` fails to match the submitted request metadata, or if signed values were modified.
 - **v2 Receipt Seal & Anti-Replay (`lib/snapshots.mjs`):** Every saved snapshot binds product identity, observed prices, verdict, and attestation digest into a SHA-256 `snapshotDigest`. Replaying an already consumed attestation digest is rejected.
 - **Standalone Proof Re-Verification (`POST /api/proof/verify`):** Any reviewer can paste a raw snapshot or Primus attestation JSON payload and re-run all cryptographic checks independently.
-- **PoW & Rate-Limit Quota Guard (`lib/quota.mjs`):** Live Primus checks require a fresh browser SHA-256 Proof-of-Work token (`POST /api/auth/pow`), per-IP cooldown (15s), per-IP hourly/daily caps (3/day guest, 6/day signed-in wallet/account), and a global daily ceiling (25/day).
-- **Identity Support:** EIP-6963 Web3 wallet sign-in (`Bitget`, `MetaMask`, `Rabby` via `personal_sign` nonce verification) plus OAuth 2.0 routes for Google, X, and Discord.
+- **PoW & Rate-Limit Quota Guard (`lib/quota.mjs`):** Live Primus checks require a single-use browser SHA-256 Proof-of-Work token (`POST /api/auth/pow`), per-IP cooldown (15s), per-IP hourly/daily caps (3/day guest, 6/day verified wallet/OAuth), and a global daily ceiling (25/day). Failed upstream store fetches refund consumed quota cleanly, and unattested Live Preview checks stay ephemeral so Vercel Blob stores only Primus-signed history.
+- **Identity Support:** EIP-6963 Web3 wallet sign-in (`Bitget`, `MetaMask`, `Rabby` via `personal_sign` nonce verification), Google / X / Discord sign-in (with OAuth 2.0 callback routes ready for live credentials), plus a Demo Name sign-in mode with instant Sign Out.
 
 ## Architecture & Project Structure
 
@@ -119,6 +119,7 @@ shelfcut/
 | `GET` | `/api/snapshots/:id/verify` | Re-runs all cryptographic and semantic checks on a saved snapshot |
 | `POST` | `/api/proof/verify` | Verifies any standalone pasted Primus attestation or snapshot JSON |
 | `POST` | `/api/auth/nonce` & `/api/login/wallet` | EIP-6963 `personal_sign` wallet authentication |
+| `POST` | `/api/login` & `/api/logout` | Demo Name / social profile sign-in and session sign-out |
 
 ## Local Development & Verification
 
@@ -140,7 +141,7 @@ PRIMUS_ALGORITHM_TYPE=proxytls
 Run the test suite, live Primus check, or local server:
 
 ```bash
-npm test          # Runs 8 unit, verdict, tamper, anti-replay, and PoW tests
+npm test          # Runs 10 unit, verdict, tamper, anti-replay, PoW, and auth tests
 npm run verify    # Executes a live Primus proxytls proof against Steam Store
 npm start         # Starts Shelfcut locally at http://127.0.0.1:4321
 ```

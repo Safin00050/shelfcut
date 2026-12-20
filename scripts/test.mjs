@@ -153,5 +153,65 @@ await test('Fail-closed Primus verifier rejects forged or malformed attestations
   assert.equal(res.valid, false);
 });
 
+await test('PoW nonce replay is blocked after single use', async () => {
+  const ch = issuePowChallenge('replay-ip', 'secret-2');
+  let ans = null;
+  for (let i = 0; i < 100000; i++) {
+    const h = crypto.createHash('sha256').update(`${ch.token}:${i}`).digest('hex');
+    if (h.startsWith(ch.prefix)) {
+      ans = String(i);
+      break;
+    }
+  }
+  const ok = verifyPowSolution({ token: ch.token, answer: ans, ipHash: 'replay-ip', fallbackSecret: 'secret-2' });
+  assert.equal(ok.valid, true);
+  assert.ok(ok.nonce);
+  assert.equal(await claimAttestationDigest(`pow_${ok.nonce}`), true);
+  assert.equal(await claimAttestationDigest(`pow_${ok.nonce}`), false);
+});
+
+await test('Demo name login sets verifiedAuth=false and logout clears session cleanly', async () => {
+  const { handleApiRequest } = await import('../lib/app.mjs');
+  const mockRes = () => {
+    const out = { status: 0, headers: {}, body: '' };
+    return {
+      out,
+      setHeader(k, v) { out.headers[k.toLowerCase()] = v; },
+      writeHead(code, h = {}) {
+        out.status = code;
+        for (const [k, v] of Object.entries(h)) out.headers[k.toLowerCase()] = v;
+      },
+      end(chunk = '') { out.body += chunk; }
+    };
+  };
+
+  const loginRes = mockRes();
+  await handleApiRequest(
+    { method: 'POST', url: '/api/login', headers: { host: 'localhost' }, body: { name: 'Safin', provider: 'demo' } },
+    loginRes
+  );
+  assert.equal(loginRes.out.status, 200);
+  const loginData = JSON.parse(loginRes.out.body);
+  assert.equal(loginData.ok, true);
+  assert.equal(loginData.name, 'Safin');
+  assert.equal(loginData.authType, 'demo');
+  assert.equal(loginData.verifiedAuth, false);
+
+  const cookie = String(loginRes.out.headers['set-cookie'] || '').split(';')[0];
+  assert.ok(cookie.startsWith('sc_sid='));
+
+  const meRes = mockRes();
+  await handleApiRequest({ method: 'GET', url: '/api/me', headers: { host: 'localhost', cookie } }, meRes);
+  const meData = JSON.parse(meRes.out.body);
+  assert.equal(meData.loggedIn, true);
+  assert.equal(meData.name, 'Safin');
+  assert.equal(meData.verifiedAuth, false);
+
+  const outRes = mockRes();
+  await handleApiRequest({ method: 'POST', url: '/api/logout', headers: { host: 'localhost', cookie } }, outRes);
+  assert.equal(outRes.out.status, 200);
+  assert.ok(String(outRes.out.headers['set-cookie'] || '').includes('Max-Age=0'));
+});
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
 console.log(`\nAll ${passed} Shelfcut tests passed.`);

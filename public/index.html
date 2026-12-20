@@ -27,10 +27,10 @@
               <span class="brand-tag">Price Proof Ledger</span>
             </div>
           </a>
-          <div id="primusLivePill" class="status-pill status-pill--loading" title="Primus Labs zkTLS verification status">
+          <button type="button" id="primusLivePill" class="status-pill status-pill--loading" title="Click to inspect Primus Labs zkTLS diagnostics">
             <span class="status-dot" aria-hidden="true"></span>
             <span id="primusLiveText">Checking status...</span>
-          </div>
+          </button>
         </div>
 
         <div class="topbar-actions">
@@ -39,6 +39,13 @@
             <strong id="quotaText">--</strong>
           </div>
           <button id="openVerifierBtn" type="button" class="btn btn--nav-ghost">Verify JSON</button>
+          <div id="navUserPill" class="nav-user-pill hidden">
+            <button id="navUserManageBtn" type="button" class="nav-user-identity" title="Switch or manage account">
+              <span id="navUserBadge" class="nav-user-badge">DEMO</span>
+              <strong id="navUserName"></strong>
+            </button>
+            <button id="navLogoutBtn" type="button" class="nav-logout-btn">Sign Out</button>
+          </div>
           <button id="authTriggerBtn" type="button" class="btn btn--nav-accent">Connect Account</button>
         </div>
       </header>
@@ -387,95 +394,150 @@
     </main>
   </div>
 
-  <!-- Connect Account Modal (Real Web3 Wallets + Real OAuth 2.0 for Google, X, Discord) -->
+  <!-- Connect Account Modal (Web3 Wallets, Social Connect, and Demo Name Sign-In) -->
   <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-card">
       <div class="modal-head">
         <div>
           <h3 id="authModalTitle">Connect to Shelfcut</h3>
-          <p class="modal-sub">Connect a Web3 wallet or sign in with Google, X, or Discord to tag verified price proofs under your account.</p>
+          <p class="modal-sub">Connect a Web3 wallet, sign in with Google, X, or Discord, or use Demo Name sign-in.</p>
         </div>
         <button id="closeAuthModal" type="button" class="icon-close" aria-label="Close modal">&times;</button>
       </div>
 
       <div id="signedInBox" class="signed-in-box hidden">
         <div>
-          <span class="signed-in-label">Connected account</span>
+          <span class="signed-in-label">Signed in</span>
           <strong id="signedInName"></strong>
           <span id="signedInAddr" class="mono-sm"></span>
         </div>
-        <button id="logoutBtn" type="button" class="btn btn--secondary btn--sm">Disconnect</button>
+        <button id="logoutBtn" type="button" class="btn btn--secondary btn--sm">Sign Out</button>
       </div>
 
-      <div class="auth-section">
-        <span class="auth-section-title">Web3 Wallets</span>
-        <div class="wallet-grid">
-          <button type="button" class="wallet-row" data-wallet="bitget">
-            <span class="wallet-left">
-              <img src="/wallets/bitget.png" alt="Bitget Wallet" width="24" height="24" />
-              <span>Bitget Wallet</span>
-            </span>
-            <span class="wallet-action">Connect</span>
-          </button>
-          <button type="button" class="wallet-row" data-wallet="metamask">
-            <span class="wallet-left">
-              <img src="/wallets/metamask.png" alt="MetaMask" width="24" height="24" />
-              <span>MetaMask</span>
-            </span>
-            <span class="wallet-action">Connect</span>
-          </button>
-          <button type="button" class="wallet-row" data-wallet="rabby">
-            <span class="wallet-left">
-              <img src="/wallets/rabby.png" alt="Rabby Wallet" width="24" height="24" />
-              <span>Rabby Wallet</span>
-            </span>
-            <span class="wallet-action">Connect</span>
-          </button>
+      <div class="auth-tabs" role="tablist" aria-label="Sign-in options">
+        <button type="button" class="auth-tab is-active" data-auth-tab="wallets" role="tab" aria-selected="true">Wallets &amp; Social</button>
+        <button type="button" class="auth-tab" data-auth-tab="demo" role="tab" aria-selected="false">Demo Name</button>
+      </div>
+
+      <div id="authPaneWallets">
+        <div class="auth-section">
+          <span class="auth-section-title">Web3 Wallets (PC Extension Authorize)</span>
+          <div class="wallet-grid">
+            <button type="button" class="wallet-row" data-wallet="bitget">
+              <span class="wallet-left">
+                <img src="/wallets/bitget.png" alt="Bitget Wallet" width="24" height="24" />
+                <span>Bitget Wallet</span>
+              </span>
+              <span class="wallet-action" data-wallet-badge="bitget">Connect</span>
+            </button>
+            <button type="button" class="wallet-row" data-wallet="metamask">
+              <span class="wallet-left">
+                <img src="/wallets/metamask.png" alt="MetaMask" width="24" height="24" />
+                <span>MetaMask</span>
+              </span>
+              <span class="wallet-action" data-wallet-badge="metamask">Connect</span>
+            </button>
+            <button type="button" class="wallet-row" data-wallet="rabby">
+              <span class="wallet-left">
+                <img src="/wallets/rabby.png" alt="Rabby Wallet" width="24" height="24" />
+                <span>Rabby Wallet</span>
+              </span>
+              <span class="wallet-action" data-wallet-badge="rabby">Connect</span>
+            </button>
+          </div>
+          <div id="walletInstallBox" class="wallet-install-box hidden">
+            <span id="walletInstallText"></span>
+            <div class="wallet-install-actions">
+              <a id="walletInstallLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">Install Extension</a>
+              <button id="walletRecheckBtn" type="button" class="btn btn--ghost btn--sm">Recheck Browser</button>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="auth-section">
-        <span class="auth-section-title">Social Accounts</span>
-        <div class="oauth-grid">
-          <button type="button" id="oauthBtnGoogle" class="oauth-row" data-oauth="gmail">
-            <span class="wallet-left">
-              <span class="oauth-icon oauth-icon--google" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 48 48">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                </svg>
+        <div class="auth-section">
+          <span class="auth-section-title">Social Accounts</span>
+          <div class="oauth-grid">
+            <button type="button" id="oauthBtnGoogle" class="oauth-row" data-oauth="gmail">
+              <span class="wallet-left">
+                <span class="oauth-icon oauth-icon--google" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 48 48">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                  </svg>
+                </span>
+                <span>Continue with Google</span>
               </span>
-              <span>Continue with Google</span>
-            </span>
-            <span id="oauthStateGmail" class="oauth-badge">Connect</span>
-          </button>
+              <span id="oauthStateGmail" class="oauth-badge">Authorize</span>
+            </button>
 
-          <button type="button" id="oauthBtnX" class="oauth-row" data-oauth="x">
-            <span class="wallet-left">
-              <span class="oauth-icon oauth-icon--x" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            <button type="button" id="oauthBtnX" class="oauth-row" data-oauth="x">
+              <span class="wallet-left">
+                <span class="oauth-icon oauth-icon--x" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </span>
+                <span>Continue with X</span>
               </span>
-              <span>Continue with X</span>
-            </span>
-            <span id="oauthStateX" class="oauth-badge">Connect</span>
-          </button>
+              <span id="oauthStateX" class="oauth-badge">Authorize</span>
+            </button>
 
-          <button type="button" id="oauthBtnDiscord" class="oauth-row" data-oauth="discord">
-            <span class="wallet-left">
-              <span class="oauth-icon oauth-icon--discord" aria-hidden="true">
-                <svg width="17" height="17" viewBox="0 0 127.14 96.36" fill="currentColor"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg>
+            <button type="button" id="oauthBtnDiscord" class="oauth-row" data-oauth="discord">
+              <span class="wallet-left">
+                <span class="oauth-icon oauth-icon--discord" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 127.14 96.36" fill="currentColor"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg>
+                </span>
+                <span>Continue with Discord</span>
               </span>
-              <span>Continue with Discord</span>
-            </span>
-            <span id="oauthStateDiscord" class="oauth-badge">Connect</span>
-          </button>
+              <span id="oauthStateDiscord" class="oauth-badge">Authorize</span>
+            </button>
+          </div>
         </div>
+
+        <form id="socialQuickForm" class="quick-auth-form hidden">
+          <div class="quick-auth-head">
+            <strong id="socialQuickLabel">Connect Account</strong>
+            <span id="socialQuickHint" class="quick-auth-hint">Instant browser profile sign-in</span>
+          </div>
+          <input id="socialQuickInput" type="text" class="auth-input" placeholder="@username" autocomplete="off" required />
+          <div class="quick-auth-actions">
+            <button type="submit" id="socialQuickSubmitBtn" class="btn btn--primary btn--sm">Authorize &amp; Sign In</button>
+            <button type="button" id="socialQuickCancelBtn" class="btn btn--secondary btn--sm">Cancel</button>
+          </div>
+        </form>
       </div>
 
-      <div id="oauthSetupNotice" class="oauth-notice hidden" role="status"></div>
+      <form id="authPaneDemo" class="demo-auth-form hidden">
+        <div class="demo-field">
+          <label for="demoNameInput">Display Name</label>
+          <input id="demoNameInput" type="text" class="auth-input" placeholder="e.g. Safin or Reviewer" maxlength="40" autocomplete="off" required />
+        </div>
+        <div class="demo-field">
+          <label for="demoAddressInput">Recipient EVM Address <span>(optional)</span></label>
+          <input id="demoAddressInput" type="text" class="auth-input mono-input" placeholder="0x0000... (optional)" autocomplete="off" />
+        </div>
+        <p class="demo-note">Sign in with any name to tag price checks under your profile. You can sign out anytime from the top bar.</p>
+        <button type="submit" class="btn btn--primary" style="width:100%">Sign In (Demo Mode)</button>
+      </form>
+
       <p id="authError" class="modal-error hidden" role="alert"></p>
+    </div>
+  </div>
+
+  <!-- Primus zkTLS Diagnostics Modal -->
+  <div id="diagModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="diagModalTitle">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="diagModalTitle">Primus Labs zkTLS Status</h3>
+          <p class="modal-sub">Live runtime diagnostics for Shelfcut's Primus Core SDK integration.</p>
+        </div>
+        <button id="closeDiagModal" type="button" class="icon-close" aria-label="Close diagnostics">&times;</button>
+      </div>
+      <div id="diagGrid" class="diag-grid"></div>
+      <p class="diag-foot">
+        Every live price check runs through <code>@primuslabs/zktls-core-sdk</code> and verifies ECDSA recovery against Primus <code>PADO_ADDRESS</code> before saving.
+      </p>
     </div>
   </div>
 
