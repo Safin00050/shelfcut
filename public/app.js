@@ -452,8 +452,17 @@ async function connectWallet(walletKey) {
     });
     if (!loginRes.ok) throw new Error(loginRes.data?.error || 'Wallet verification failed.');
 
-    await refreshAll();
+    state.session = {
+      loggedIn: true,
+      name: loginRes.data.name,
+      address: loginRes.data.address,
+      authType: loginRes.data.authType,
+      provider: loginRes.data.provider,
+      verifiedAuth: true
+    };
+    renderStatusAndSession();
     closeModal('authModal');
+    refreshAll();
   } catch (err) {
     errEl.textContent = err?.message || 'Wallet sign-in cancelled.';
     errEl.classList.remove('hidden');
@@ -503,8 +512,17 @@ async function submitSocialQuickLogin(e) {
     return;
   }
   $('socialQuickForm').classList.add('hidden');
-  await refreshAll();
+  state.session = {
+    loggedIn: true,
+    name: res.data.name,
+    address: res.data.address,
+    authType: res.data.authType,
+    provider: res.data.provider,
+    verifiedAuth: Boolean(res.data.verifiedAuth)
+  };
+  renderStatusAndSession();
   closeModal('authModal');
+  refreshAll();
 }
 
 async function submitDemoLogin(e) {
@@ -524,14 +542,25 @@ async function submitDemoLogin(e) {
   }
   $('demoNameInput').value = '';
   $('demoAddressInput').value = '';
-  await refreshAll();
+  state.session = {
+    loggedIn: true,
+    name: res.data.name,
+    address: res.data.address,
+    authType: res.data.authType,
+    provider: res.data.provider,
+    verifiedAuth: Boolean(res.data.verifiedAuth)
+  };
+  renderStatusAndSession();
   closeModal('authModal');
+  refreshAll();
 }
 
 async function performSignOut() {
   await apiJson('/api/logout', { method: 'POST', body: '{}' });
-  await refreshAll();
+  state.session = { loggedIn: false };
+  renderStatusAndSession();
   closeModal('authModal');
+  refreshAll();
 }
 
 function renderDiagnosticsModal(st) {
@@ -795,7 +824,11 @@ function renderVerdictPanel(latest, history) {
   $('metricLow').textContent = formatMoney(low, latest.currency);
   $('metricMedian').textContent = formatMoney(medianVal, latest.currency);
   $('metricHigh').textContent = formatMoney(high, latest.currency);
-  $('metricTrueSaving').textContent = trueSave > 0 ? `-${trueSave}%` : `${trueSave}%`;
+  $('metricTrueSaving').textContent = trueSave > 0
+    ? `${Math.round(trueSave)}% off`
+    : trueSave < 0
+      ? `+${Math.abs(Math.round(trueSave))}% higher`
+      : '0%';
 }
 
 function renderPriceChart(history) {
